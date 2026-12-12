@@ -1,4 +1,4 @@
-![Teamz](https://raw.githubusercontent.com/eladiomejias/Teamz/main/src/assets/imgs/banner.jpg)
+![Teamz](https://raw.githubusercontent.com/eladiomejias/Teamz/main/src/assets/imgs/banner.webp)
 
 # Teamz
 
