@@ -9,6 +9,7 @@ import { MatchesLeaguePageRoutingModule } from './matches-league-routing.module'
 import { MatchesLeaguePage } from './matches-league.page';
 
 import { NgxDatatableModule } from '@swimlane/ngx-datatable';
+import { SharedModule } from '../shared/shared.module';
 
 @NgModule({
   imports: [
@@ -16,7 +17,8 @@ import { NgxDatatableModule } from '@swimlane/ngx-datatable';
     FormsModule,
     IonicModule,
     MatchesLeaguePageRoutingModule,
-    NgxDatatableModule
+    NgxDatatableModule,
+    SharedModule
   ],
   declarations: [MatchesLeaguePage]
 })

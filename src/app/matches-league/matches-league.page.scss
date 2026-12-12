@@ -1,141 +1,320 @@
-.points-grid{
-    text-align: center;
+.live-seg-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  .live-count {
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 0.85em;
+    background: var(--ion-color-success);
+    color: #ffffff;
+  }
 }
 
-.points-grid h2{
-    font-size: 16px;
-    color: black;
-}
+.team-filter-box {
+  margin: 10px 16px 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 13px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow);
+  display: flex;
+  align-items: center;
+  gap: 8px;
 
-body .dark .points-grid h2{
-    color: white !important;
-}
+  > .material-icons {
+    font-size: 18px;
+    color: var(--app-text-dim);
+  }
 
-.points-grid p{
-    font-size: 12px;
+  input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--app-text);
+    font-size: 0.82em;
     font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 1px;;
-}
 
-.heading{
-    font-weight: 500;
-    padding: 20px;
-    font-size: 2em;
-}
+    &::placeholder {
+      color: var(--app-text-dim);
+    }
+  }
 
-.points-grid ion-col{
-    margin-top: 0px !important;
-    margin-bottom: 0px !important;
-    padding-top: 0px;
-    padding-bottom: 0px;
-}
-
-.points-grid ion-card-content p{
-    font-size: 13px;
-    margin-top: 2px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-}
-
-ion-icon{
-    font-weight: bold;
-    vertical-align: middle;
-    font-size: 22px;
-    //color: black;
-    padding-right: 7px;
-}
-
-.points-grid img{
-    width: 50px;
-}
-
-.no-live-matches{
-    font-size: 16px;
-    color: gray;
-    margin-top: 0px;
-    margin-left: 20px;
-}
-
-.sub-heading-text{
-    font-size: 16px;
-    color: gray;
-    margin-top: 0px;
-    margin-left: 20px;
-}
-
-.datatable{
-    //padding: 20px;
-}
-
-.ngx-datatable.material{
-    margin: 20px;
-    -webkit-box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-    border-radius: 4px;
-}
-
-.ngx-datatable.fixed-row{
-    text-align: center;
-}
-
-.match-result{
-    font-size: 2em !important;
-    letter-spacing: 2px;
-}
-
-.green-dot{
-    width: 10px;
-    height: 10px;
+  button {
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
-    background: rgb(0, 237, 0);
-    padding-left: 20px;
-}
+    border: none;
+    background: var(--app-surface-2);
+    color: var(--app-text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
 
-.live-heading{
-    margin-top: 10px;
-}
-
-.vector-img{
-    vertical-align: middle !important;
-}
-
-@media (prefers-color-scheme: dark) {
-    .points-grid h2{
-        color: white;
+    .material-icons {
+      font-size: 14px;
     }
-
-    .ion-icon{
-        -color: white;
-    }
+  }
 }
 
-.no-matches{
-    background: #f27f7f;
-    color: #7c2626;
-    padding: 5px 10px;
-    border-radius: 3px;
+/* Bloques por jornada */
+.round-block {
+  margin: 14px 16px 16px;
 }
 
-.heading{
-    font-size: 1.5em;
-    font-weight: bold;
-    letter-spacing: 1px;
-    padding-bottom: 0px;
-    text-transform: uppercase;
-}
-.sub-heading-text, .no-matches{
+.round-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 8px;
+
+  h3 {
+    margin: 0;
     font-size: 0.8em;
-    font-weight: bold;
-    letter-spacing: 1px;
+    font-weight: 800;
     text-transform: uppercase;
-    font-family: 'Poppins', 'Roboto', sans-serif;
+    letter-spacing: 0.45px;
+    color: var(--app-text-muted);
+  }
+
+  span {
+    font-size: 0.7em;
+    font-weight: 600;
+    color: var(--app-text-dim);
+  }
 }
 
-.live-matches{
-    background: #ade9cf;
-    color: #3ea076;
-    padding: 5px 10px;
-    border-radius: 3px;
+.round-card {
+  border-radius: 18px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow);
+  overflow: hidden;
+}
+
+.fx-row {
+  position: relative;
+  overflow: hidden;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--app-border);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background: var(--app-surface-2);
+  }
+
+  &:active {
+    background: var(--app-surface-3);
+  }
+}
+
+.fx-main {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.fx-team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  &.home {
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  &.away {
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  img {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    object-fit: contain;
+  }
+
+  .t-name {
+    font-size: 0.82em;
+    font-weight: 600;
+    color: var(--app-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &.winner .t-name {
+    font-weight: 800;
+    color: var(--app-text);
+  }
+}
+
+.fx-center {
+  min-width: 58px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: rgba(79, 66, 255, 0.12);
+  color: var(--ion-color-primary);
+  font-size: 0.82em;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  &.upcoming {
+    background: var(--app-surface-2);
+    border: 1px solid var(--app-border);
+    color: var(--app-text);
+    font-weight: 700;
+  }
+}
+
+.fx-sub {
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 0.67em;
+  font-weight: 600;
+  color: var(--app-text-dim);
+}
+
+.more-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 18px 16px 10px;
+
+  .more-btn {
+    height: 40px;
+    padding: 0 20px;
+    border-radius: 12px;
+    border: 1px solid var(--app-border);
+    background: var(--app-surface);
+    color: var(--ion-color-primary);
+    font-size: 0.8em;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: var(--app-shadow);
+  }
+}
+
+/* Tarjetas en vivo */
+.live-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px 24px;
+}
+
+.live-card {
+  position: relative;
+  overflow: hidden;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--app-surface);
+  border: 1px solid rgba(24, 185, 107, 0.4);
+  box-shadow: var(--app-shadow);
+  cursor: pointer;
+
+  .live-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(24, 185, 107, 0.14);
+    color: var(--ion-color-success);
+    font-size: 0.68em;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ion-color-success);
+      animation: pulseLive 1.4s infinite;
+    }
+  }
+
+  .round-note {
+    font-size: 0.7em;
+    font-weight: 600;
+    color: var(--app-text-dim);
+  }
+
+  .live-board {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+
+    .side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+
+      .crest-box {
+        width: 52px;
+        height: 52px;
+        border-radius: 15px;
+        background: #ffffff;
+        padding: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+
+        img {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+        }
+      }
+
+      span {
+        font-size: 0.8em;
+        font-weight: 700;
+        color: var(--app-text);
+      }
+    }
+
+    .score {
+      font-size: 1.85em;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--app-text);
+    }
+  }
+}
+
+@keyframes pulseLive {
+  0% { opacity: 1; }
+  50% { opacity: 0.3; }
+  100% { opacity: 1; }
 }

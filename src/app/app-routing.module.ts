@@ -12,7 +12,7 @@ const routes: Routes = [
     pathMatch: 'full'
   },
   {
-    path: 'individual-league/:id',
+    path: 'individual-league',
     loadChildren: () => import('./individual-league/individual-league.module').then( m => m.IndividualLeaguePageModule)
   },
   {

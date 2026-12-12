@@ -1,1 +1,2 @@
- /* /index.html 200
+/football-data/*  https://api.football-data.org/:splat  200
+/*                /index.html                           200

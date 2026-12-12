@@ -1,199 +1,194 @@
-import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LoadingController } from '@ionic/angular';
+import { combineLatest, Subscription } from 'rxjs';
+import { distinctUntilChanged, map } from 'rxjs/operators';
 import { DataService } from '../data.service';
+import { SeasonService } from '../services/season.service';
+import { PwaService } from '../services/pwa.service';
+import { StandingTeam } from '../models/football.models';
+import {
+  COUNTRY_FLAG,
+  LEAGUE_LOGO,
+  LeagueConfig,
+  TOP_LEAGUES
+} from '../config/leagues.config';
+
+interface StandingGroup {
+  name: string;
+  rows: StandingTeam[];
+}
+
+export type TableMode = 'compact' | 'full' | 'form';
 
 @Component({
   selector: 'app-individual-league',
   templateUrl: './individual-league.page.html',
   styleUrls: ['./individual-league.page.scss'],
 })
-export class IndividualLeaguePage implements OnInit {
-  @ViewChild('templateName') templateName: TemplateRef<any>;
-  responseData;
-  leagueId; season;
-  id;
-  league: any;
-  countryId;
-  standings;
-  allTeams;
-  standingsInfoTeam = [];
+export class IndividualLeaguePage implements OnInit, OnDestroy {
 
-  standingsInfo = [];
-  columns2 = [];
-  loading;
+  leagueId: number;
+  season: number;
+  league: LeagueConfig;
+  leagueLogo: string;
+  groups: StandingGroup[] = [];
+  tableMode: TableMode = 'compact';
+  loading = false;
+  error = '';
+  isCup = false;
 
-  
+  private routeSub: Subscription;
 
-  constructor(private dataService: DataService, private activatedRouter: ActivatedRoute, private router: Router, private loadingController: LoadingController) { 
+  constructor(
+    private dataService: DataService,
+    private route: ActivatedRoute,
+    private router: Router,
+    private seasonService: SeasonService,
+    private pwaService: PwaService
+  ) {}
 
-    // Get the ID reference of the season
-    //this.id = this.activatedRouter.snapshot.paramMap.get('id');
-    this.activatedRouter.queryParams.subscribe( params => {
-      this.presentLoading();
-      this.id = parseInt(params['league']);
-      this.countryId = parseInt(params['countryid']);
-      /*
-      console.log(this.id);
-      console.log(this.countryId);
-      */
-      // Getting the data on the service
-      this.dataService.getSeasonsById(this.id).subscribe(response => {
-        //console.log(response);
-        this.responseData = response["data"][0];
-        this.league = this.responseData.league;
-        this.season = this.responseData.season_id;
-
-        this.getTeams();
-        this.addItemsTable();
-        
-        //this.getMatches();
-      });
-      }
-    )
-  }
-
-  ngOnInit() {}
-
-  ngAfterViewInit(){
-    this.columns2 = [
-      {
-        prop: "position", //name: 'Pos'//, width: 100
-        name: "N",
-        width: 15
-      },
-      {
-        cellTemplate: this.templateName, name: 'Nombre', width: 270      },
-      {
-        //name: 'Points'
-        prop: "points", name: 'PTS', width: 75
-      },
-      {
-        prop: "pj", name: 'PJ', width: 30
-      },
-      {
-        prop: "g", name: "G", width: 30
-      },
-      {
-        prop: "e", name: "E", width: 30
-      },
-      {
-        prop: "p", name: "P", width: 30
-      },
-      {
-        prop: "dg", name: "DG", width: 50
-      }
-    ]
-  }
-
-  ionViewDidEnter(){
-
-  }
-
-  // getting matches list
-  getMatches(){
-    this.dataService.getMatchesBySeason(this.season).subscribe(response => {
-      const myData = response["data"];
-      //console.log(myData);
+  ngOnInit() {
+    this.routeSub = combineLatest([this.route.paramMap, this.route.queryParams]).pipe(
+      map(([params, query]) => ({
+        id: Number(params.get('id')),
+        season: Number(query['season']) || this.seasonService.season
+      })),
+      distinctUntilChanged((a, b) => a.id === b.id && a.season === b.season)
+    ).subscribe(({ id, season }) => {
+      this.leagueId = id;
+      this.season = season;
+      this.seasonService.setSeason(season);
+      this.setupLeague();
+      this.loadStandings();
     });
   }
 
-  // getting standings
-  getStandings(){
-    this.dataService.getLeagueStanding(this.season).subscribe(response => {
-      const myData = response;
-      this.standings = response["data"]["standings"];
-      //console.log("Standings: ");
-      //console.log(this.standings);
-      this.standings.sort(function(a, b) {
-        return a.points - b.points || a["overall"].goals_diff - b["overall"].goals_diff;
-      });
-      this.standings = this.standings.reverse();
-      this.getTeamsOnStandings();
-    })
-  }
-
-  // getting all teams on array
-  getTeams(){
-    this.dataService.getTeams(this.countryId).subscribe(response =>{
-      const myData = response["data"];
-      this.allTeams = myData;
-      //console.log("Teams")
-      //console.log(myData);
-      this.getStandings();
-    })
-
-  }
-
-  // getting teams on standings - correctly array
-  getTeamsOnStandings(){
-    //console.log("The standings that are getting by");
-    //console.log(this.standings);
-    for (let index = 0; index < this.standings.length; index++) {
-      //console.log(this.standings[index]);
-      this.searchTeam(this.standings[index].team_id);
+  ngOnDestroy() {
+    if (this.routeSub) {
+      this.routeSub.unsubscribe();
     }
-    this.addItemsTable();
   }
 
-  // search individual teams if they match store in a new array
-  searchTeam(idTeam){
-    //console.log("Searching terms");
-    for (let index = 0; index < this.allTeams.length; index++) {
-      //console.log(this.allTeams[index].team_id);
-      //console.log(idTeam);
-      if(idTeam == this.allTeams[index].team_id){
-        //console.log(this.allTeams[index]);
-       this.standingsInfo.push(this.allTeams[index]);
-       this.standingsInfoTeam.push(this.allTeams[index]);
+  get countryFlag(): string {
+    return this.league ? COUNTRY_FLAG(this.league.flag) : '';
+  }
+
+  setTableMode(mode: TableMode) {
+    this.tableMode = mode;
+  }
+
+  loadStandings(refresherEvent?: any) {
+    if (!refresherEvent) {
+      this.loading = true;
+    }
+    this.error = '';
+
+    this.dataService.getStandings(this.leagueId, this.season).subscribe({
+      next: (response: any[]) => {
+        if (!response || response.length === 0 || !response[0].league.standings) {
+          this.groups = [];
+        } else {
+          const rawGroups: StandingTeam[][] = response[0].league.standings;
+          this.groups = rawGroups.map((rows, index) => ({
+            name: (this.isCup && rawGroups.length > 1)
+              ? (rows[0] && rows[0].group ? rows[0].group : `Grupo ${index + 1}`)
+              : '',
+            rows: rows || []
+          }));
+        }
+        this.loading = false;
+        if (refresherEvent) {
+          refresherEvent.target.complete();
+        }
+      },
+      error: err => {
+        this.error = (err && err.message) ? err.message : 'No se pudieron cargar los datos de la liga.';
+        this.loading = false;
+        if (refresherEvent) {
+          refresherEvent.target.complete();
+        }
       }
-    }
-    //this.standingsInfoTeam = standingsInfo;
-    //console.log("Push final array")
-    //console.log(this.standingsInfoTeam);
-  }
-
-  // Visually add all the items to 
-  addItemsTable(){
-    for (let index = 0; index < this.standings.length; index++) {
-       this.standings[index]["team_info"] = this.standingsInfoTeam[index];
-       this.standings[index]["position"] = index + 1;
-       //this.standings[index]["nombre"] = "Ea";
-       //this.standings[index][""]
-       this.standings[index]["nombre"] = this.standings[index]["team_info"].name;
-       this.standings[index]["pj"] = this.standings[index].overall.games_played;
-       this.standings[index]["g"] = this.standings[index].overall.won;
-       this.standings[index]["e"] = this.standings[index].overall.draw;
-       this.standings[index]["p"] = this.standings[index].overall.lost;
-       this.standings[index]["dg"] = this.standings[index].overall.goals_diff;
-    
-   }
-
-   this.loading.dismiss();
-
-  }
-
-  goToAnotherPage(e){
-    if(e.type == 'click') {}
-  }
-
-  matches(){
-    //console.log(this.id);
-    this.router.navigate(['/matches-league'], {queryParams: { league: this.id } });
-  }
-
-
-  async presentLoading() {
-    this.loading = await this.loadingController.create({
-      cssClass: 'loader-class',
-      message: 'Cargando datos de la liga',
     });
-    await this.loading.present();
   }
 
-  scorers(){
-    this.router.navigate(['/top-scorers'], {queryParams: { season: this.season } });
+  doRefresh(event: any) {
+    this.dataService.clearCache();
+    this.loadStandings(event);
   }
 
-  
+  onSeasonChange(season: number) {
+    this.router.navigate([], {
+      queryParams: { season },
+      queryParamsHandling: 'merge',
+      replaceUrl: true
+    });
+  }
+
+  goToTeam(teamId: number) {
+    this.router.navigate(['/team'], {
+      queryParams: {
+        id: teamId,
+        league: this.leagueId,
+        season: this.season
+      }
+    });
+  }
+
+  shareLeague() {
+    const title = this.league ? `${this.league.name} · Clasificación` : 'Clasificación en Teamz';
+    this.pwaService.share({
+      title,
+      text: `Consulta la clasificación de ${this.league ? this.league.name : 'la liga'} (${this.season}) en Teamz.`
+    });
+  }
+
+  getRowStatusClass(team: StandingTeam, totalTeams: number): string {
+    const rank = team.rank;
+    if (this.isCup) {
+      if (totalTeams > 8) {
+        return rank <= 8 ? 'is-promoted' : (rank <= 24 ? 'is-warning' : 'is-relegated');
+      }
+      return rank <= 2 ? 'is-promoted' : '';
+    }
+    if (rank <= 4) {
+      return 'is-promoted';
+    }
+    if (rank === 5 || rank === 6) {
+      return 'is-warning';
+    }
+    if (totalTeams >= 16 && rank > totalTeams - 3) {
+      return 'is-relegated';
+    }
+    return '';
+  }
+
+  parseForm(formStr: string): string[] {
+    if (!formStr) {
+      return [];
+    }
+    return formStr
+      .replace(/[^WDLwdl]/g, '')
+      .toUpperCase()
+      .slice(-5)
+      .split('');
+  }
+
+  formLabel(letter: string): string {
+    if (letter === 'W') {
+      return 'G';
+    }
+    if (letter === 'D') {
+      return 'E';
+    }
+    if (letter === 'L') {
+      return 'P';
+    }
+    return letter;
+  }
+
+  private setupLeague() {
+    this.league = TOP_LEAGUES.find(l => l.id === this.leagueId) || null;
+    this.leagueLogo = LEAGUE_LOGO(this.leagueId);
+    this.isCup = !!(this.league && this.league.type === 'Cup');
+  }
 }

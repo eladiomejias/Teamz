@@ -1,62 +1,172 @@
 <ion-header>
   <ion-toolbar>
-    <ion-buttons slot="start">      
-      <ion-back-button></ion-back-button>
-      <ion-title>Individual League</ion-title>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
     </ion-buttons>
+    <ion-title>{{ league ? league.name : 'Competición' }}</ion-title>
+    <div slot="end" class="toolbar-end-group">
+      <button type="button" class="icon-action-btn" (click)="shareLeague()" aria-label="Compartir clasificación">
+        <span class="material-icons">share</span>
+      </button>
+      <app-pwa-install-button></app-pwa-install-button>
+      <app-theme-toggle></app-theme-toggle>
+    </div>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="dark">
-  <!--<ion-list>
-    <ion-item *ngFor="let standing of standings; let i = index;">
-      <p>
-        {{ standing.team_id }} - {{ standingsInfoTeam[i].name }}
-      </p>
-      <img [src]="standingsInfoTeam[i].logo" alt="">
-    </ion-item>
-  </ion-list>-->
-  <!--<h2>Test</h2>-->
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
 
-  <div class="container container-table">
-
-    <h2 class="table-heading">
-      Tabla de la Liga
-    </h2>
-
-    <p class="sub-heading">
-      Puntuaciones, posiciones y estadisticas.
-    </p>
-
-    <ngx-datatable id="darked" [scrollbarH]="true" class="dark shadow-md darked" [headerHeight]="50" [columnMode]="'force'" [rowHeight]="50" [rows]="standings" [columns]="columns2" class="material"> 
-      <!--<ngx-datatable-column *ngFor="let column of columns2; let i = index;" name="{{columns2.name}}" prop="{{columns2.prop}}">
-        <ng-template #buttonstemplate let-value="value" let-row="row" *ngIf="column.name==='Actions'" ngx-datatable-cell-template>
-          <span>
-            <h2>ache dos</h2>
+  <section class="comp-hero">
+    <div class="comp-hero-inner">
+      <div class="comp-emblem">
+        <img [src]="leagueLogo" [alt]="league ? league.name : 'Liga'">
+      </div>
+      <div class="comp-info">
+        <h1>{{ league ? league.name : 'Liga' }}</h1>
+        <div class="comp-tags">
+          <span class="type-pill" [class.is-cup]="isCup">{{ isCup ? 'Copa UEFA' : 'Liga' }}</span>
+          <span class="country-pill" *ngIf="league">
+            <img [src]="countryFlag" [alt]="league.country">
+            <span>{{ league.country }}</span>
           </span>
-        </ng-template>
-      </ngx-datatable-column>-->
-    </ngx-datatable>
+        </div>
+      </div>
+      <app-season-selector
+        class="comp-season"
+        [season]="season"
+        (seasonChange)="onSeasonChange($event)">
+      </app-season-selector>
+    </div>
+  </section>
 
-    <ng-template #templateName let-row="row" let-value="value" let-i="index">
-      <section class="name-logo">
-        <img [src]="row.team_info.logo" alt="row.team_id">
-        <span>
-          {{ value }}
-        </span>
-      </section>
-      <!--<strong>{{ value }}</strong>-->
-    </ng-template>
+  <div class="app-shell">
+    <app-league-nav [leagueId]="leagueId" [season]="season" active="standings"></app-league-nav>
 
-    <!-- Buttons -->
-    <section class="btn-list">
-      <ion-button color="primary" (click)="matches()">
-        Partidos
-      </ion-button>
-      <ion-button color="secondary" (click)="scorers()">
-        Goleadores
-      </ion-button>
-    </section>
+    <div class="table-toolbar" *ngIf="!loading && !error && groups.length > 0">
+      <h2>Tabla de posiciones</h2>
+      <div class="mode-pills" role="tablist" aria-label="Modo de tabla">
+        <button type="button" [class.active]="tableMode === 'compact'" (click)="setTableMode('compact')">Resumen</button>
+        <button type="button" [class.active]="tableMode === 'full'" (click)="setTableMode('full')">Completa</button>
+        <button type="button" [class.active]="tableMode === 'form'" (click)="setTableMode('form')">Forma</button>
+      </div>
+    </div>
+
+    <!-- Skeletons -->
+    <div class="skeleton-stack" *ngIf="loading">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5,6,7,8]"></div>
+    </div>
+
+    <!-- Error -->
+    <div class="state-card is-error" *ngIf="!loading && error">
+      <div class="state-icon">
+        <span class="material-icons">error_outline</span>
+      </div>
+      <h3>No se pudo cargar la tabla</h3>
+      <p>{{ error }}</p>
+      <button type="button" class="retry-btn" (click)="loadStandings()">
+        <span class="material-icons">refresh</span>
+        <span>Reintentar</span>
+      </button>
+    </div>
+
+    <ng-container *ngIf="!loading && !error">
+      <div class="state-card" *ngIf="groups.length === 0">
+        <div class="state-icon"><span class="material-icons">leaderboard</span></div>
+        <h3>Sin clasificación disponible</h3>
+        <p>No hay tabla registrada para esta competición en la temporada seleccionada.</p>
+      </div>
+
+      <div class="standings-card" *ngFor="let group of groups">
+        <div class="group-title" *ngIf="group.name">{{ group.name }}</div>
+
+        <div class="table-scroll" [class.is-full]="tableMode === 'full'">
+          <table class="standings-table tabular">
+            <thead>
+              <tr>
+                <th class="col-rank">#</th>
+                <th class="col-team">Club</th>
+                <th *ngIf="tableMode !== 'form'">PJ</th>
+                <th *ngIf="tableMode === 'compact' || tableMode === 'full'">G</th>
+                <th *ngIf="tableMode === 'full'">E</th>
+                <th *ngIf="tableMode === 'full'">P</th>
+                <th *ngIf="tableMode === 'full'">GF</th>
+                <th *ngIf="tableMode === 'full'">GC</th>
+                <th *ngIf="tableMode !== 'form'">DG</th>
+                <th *ngIf="tableMode === 'form'" class="col-form">Últimos 5</th>
+                <th class="col-pts">PTS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let row of group.rows"
+                [ngClass]="getRowStatusClass(row, group.rows.length)"
+                (click)="goToTeam(row.team.id)">
+                <td class="col-rank">
+                  <span class="zone-bar"></span>
+                  <span class="rank-num">{{ row.rank }}</span>
+                </td>
+                <td class="col-team">
+                  <div class="team-cell">
+                    <img [src]="row.team.logo" [alt]="row.team.name" loading="lazy">
+                    <span class="team-name">{{ row.team.name }}</span>
+                  </div>
+                </td>
+                <td *ngIf="tableMode !== 'form'" class="muted">{{ row.all.played }}</td>
+                <td *ngIf="tableMode === 'compact' || tableMode === 'full'" class="muted">{{ row.all.win }}</td>
+                <td *ngIf="tableMode === 'full'" class="muted">{{ row.all.draw }}</td>
+                <td *ngIf="tableMode === 'full'" class="muted">{{ row.all.lose }}</td>
+                <td *ngIf="tableMode === 'full'" class="muted">{{ row.all.goals.for }}</td>
+                <td *ngIf="tableMode === 'full'" class="muted">{{ row.all.goals.against }}</td>
+                <td
+                  *ngIf="tableMode !== 'form'"
+                  class="col-gd"
+                  [class.pos]="row.goalsDiff > 0"
+                  [class.neg]="row.goalsDiff < 0">
+                  {{ row.goalsDiff > 0 ? '+' + row.goalsDiff : row.goalsDiff }}
+                </td>
+                <td *ngIf="tableMode === 'form'" class="col-form">
+                  <div class="form-pills" *ngIf="parseForm(row.form).length > 0; else noForm">
+                    <span
+                      class="form-pill"
+                      *ngFor="let f of parseForm(row.form)"
+                      [class.is-w]="f === 'W'"
+                      [class.is-d]="f === 'D'"
+                      [class.is-l]="f === 'L'">
+                      {{ formLabel(f) }}
+                    </span>
+                  </div>
+                  <ng-template #noForm>
+                    <span class="no-form-dash">—</span>
+                  </ng-template>
+                </td>
+                <td class="col-pts">
+                  <span class="pts-pill">{{ row.points }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Leyenda de zonas -->
+      <div class="zone-legend" *ngIf="groups.length > 0">
+        <div class="legend-item">
+          <span class="legend-dot green"></span>
+          <span>{{ isCup ? 'Clasificación directa' : 'Champions League' }}</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot amber"></span>
+          <span>{{ isCup ? 'Playoffs eliminatorios' : 'Competición europea' }}</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot red"></span>
+          <span>{{ isCup ? 'Eliminado' : 'Descenso' }}</span>
+        </div>
+      </div>
+    </ng-container>
 
   </div>
 </ion-content>

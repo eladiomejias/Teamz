@@ -1,33 +1,54 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
   <meta charset="utf-8"/>
-  <!--<title>Ionic App</title>-->
-  <title>Teamz</title>
+  <title>Teamz · Fútbol &amp; Estadísticas</title>
 
   <base href="/"/>
 
+  <meta name="description" content="Resultados en vivo, clasificaciones, alineaciones y goleadores de las mejores ligas de fútbol del mundo."/>
   <meta name="color-scheme" content="light dark"/>
-  <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0"/>
   <meta name="format-detection" content="telephone=no"/>
   <meta name="msapplication-tap-highlight" content="no"/>
 
   <link rel="icon" type="image/png" href="assets/icon/favicon.png"/>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500&amp;display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 
-  <!-- add to homescreen for ios -->
+  <!-- PWA & iOS Standalone -->
+  <meta name="mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
-  <meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+  <meta name="apple-mobile-web-app-title" content="Teamz"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <link rel="apple-touch-icon" sizes="152x152" href="assets/icons/icon-152x152.png"/>
+  <link rel="apple-touch-icon" sizes="192x192" href="assets/icons/icon-192x192.png"/>
+
   <script src="https://unpkg.com/ionicons@5.0.0/dist/ionicons.js"></script>
-  
+
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#222222">
+  <meta name="theme-color" content="#0e1116" id="app-theme-color">
 </head>
 
-<body class="darkk">
+<body>
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem('teamz.theme') || 'system';
+        var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.body.classList.add(dark ? 'dark' : 'light');
+        var meta = document.getElementById('app-theme-color');
+        if (meta) {
+          meta.setAttribute('content', dark ? '#0e1116' : '#ffffff');
+        }
+      } catch (e) { }
+    })();
+  </script>
   <app-root></app-root>
-  <noscript>Please enable JavaScript to continue using this application.</noscript>
+  <noscript>Activa JavaScript para continuar usando Teamz.</noscript>
 </body>
 
 </html>

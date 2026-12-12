@@ -1,236 +1,198 @@
 <ion-header>
   <ion-toolbar>
-    <ion-buttons slot="start">      
-    <!--  <ion-title>matches-league</ion-title> -->
-    <ion-back-button></ion-back-button>
-    <ion-title>Partidos de la Liga</ion-title>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
     </ion-buttons>
+    <ion-title>Partidos</ion-title>
+    <div slot="end" class="toolbar-end-group">
+      <button type="button" class="icon-action-btn" (click)="shareMatches()" aria-label="Compartir partidos">
+        <span class="material-icons">share</span>
+      </button>
+      <app-pwa-install-button></app-pwa-install-button>
+      <app-theme-toggle></app-theme-toggle>
+    </div>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="container">
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
 
-  <img src="../../assets/imgs/soccer.png" alt="soccer">
+  <section class="comp-hero">
+    <div class="comp-hero-inner">
+      <div class="comp-emblem">
+        <img [src]="leagueLogo" [alt]="league ? league.name : 'Liga'">
+      </div>
+      <div class="comp-info">
+        <h1>{{ league ? league.name : 'Liga' }}</h1>
+        <div class="comp-tags">
+          <span class="type-pill" [class.is-cup]="isCup">{{ isCup ? 'Copa UEFA' : 'Liga' }}</span>
+          <span class="country-pill" *ngIf="league">
+            <img [src]="countryFlag" [alt]="league.country">
+            <span>{{ league.country }}</span>
+          </span>
+        </div>
+      </div>
+      <app-season-selector
+        class="comp-season"
+        [season]="season"
+        (seasonChange)="onSeasonChange($event)">
+      </app-season-selector>
+    </div>
+  </section>
 
-  <h2 class="heading" mode="ios">
-    Live Matches
-  </h2>
+  <div class="app-shell">
+    <app-league-nav [leagueId]="leagueId" [season]="season" active="matches"></app-league-nav>
 
-  <p *ngIf="this.live_matches.length == 0" class="no-live-matches">
-    <!--There's no matches live right now, check the match list.-->
-    <span class="no-matches">
-      No hay partidos en vivo en estos momentos
-    </span>
-  </p>
+    <ion-segment
+      mode="md"
+      class="app-segment"
+      [value]="segment"
+      (ionChange)="onSegmentChange($event.detail.value)">
+      <ion-segment-button value="results">
+        <ion-label>Resultados</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="upcoming">
+        <ion-label>Próximos</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="live">
+        <ion-label class="live-seg-label">
+          <span>En vivo</span>
+          <span class="live-count" *ngIf="live.length > 0">{{ live.length }}</span>
+        </ion-label>
+      </ion-segment-button>
+    </ion-segment>
 
-  <p *ngIf="this.live_matches.length > 0" class="sub-heading-text">
-    <span class="live-matches">
-    Partidos, en vivo con marcador actualizado
-    </span>
-  </p>
+    <!-- Buscador de equipo -->
+    <div class="team-filter-box" *ngIf="segment !== 'live' && !loading && !error">
+      <span class="material-icons">search</span>
+      <input
+        type="search"
+        placeholder="Filtrar por club..."
+        [value]="teamQuery"
+        (input)="onSearch($event.target.value)"
+        aria-label="Filtrar partidos por equipo">
+      <button type="button" *ngIf="teamQuery" (click)="clearSearch()" aria-label="Limpiar filtro">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
 
-  <div *ngIf="this.live == true">
-  <ion-card mode="ios" *ngFor="let match of live_matches" (click)="goToMatch(match.match_id)"> 
-    <ion-card-header>
-      <span class="green-dot"></span> 
-      <ion-card-subtitle class="live-heading">PARTIDO EN VIVO</ion-card-subtitle>
-      <!--<ion-card-title>Card Title</ion-card-title>-->
-      <ion-grid class="points-grid">
-        <ion-row>
-          <ion-col size="4">
-            <p>
-              Casa
-            </p>
-          </ion-col>
-          <ion-col size="4"></ion-col>
-          <ion-col>
-            <p>
-              Visitante
-            </p>
-          </ion-col>
-        </ion-row>
-        <ion-row>
-          <ion-col>
-            <img [src]="match.home_team.logo" alt="">
-            <h2>
-              {{ match.home_team.name }}
-            </h2>
-          </ion-col>
-          <ion-col>
-            <h2 class="match-result">
-              {{ match.stats.ft_score }}
-            </h2>
-            <span>
-              Minute: {{ match.minute }}
-            </span>
-          </ion-col>
-          <ion-col>
-            <img [src]="match.away_team.logo" alt="">
-            <h2>
-              {{ match.away_team.name }}
-            </h2>
-          </ion-col>
-        </ion-row>
-      </ion-grid>
-    </ion-card-header>
-  
-    <ion-card-content>
-      <!--Keep close to Nature's heart... and break clear away, once in awhile,
-      and climb a mountain or spend a week in the woods. Wash your spirit clean.-->
-      <p *ngIf="match.venue != null">
-        <ion-icon name="earth-outline"></ion-icon> <!--Estadio: -->{{ match.venue.name }} - {{ match.venue.city }}
-      </p>
-      <br>
-      <p *ngIf="match.match_start != null">
-        <ion-icon name="stopwatch-outline"></ion-icon> <!-- Tiempo: -->{{ match.match_start }}
-      </p>
-    </ion-card-content>
-  </ion-card>
-</div>
+    <!-- Skeletons -->
+    <div class="skeleton-stack" *ngIf="loading">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5,6]"></div>
+    </div>
 
-  <h2 class="heading" mode="ios">
-    Match List - Semana
-  </h2>
-  <p class="sub-heading-text">
-    Partidos de esta jornada y sus listados
-  </p>
-  <p class="sub-heading-text" *ngIf="this.prox_matches.length == 0">
-    <span class="no-matches">
-    No se encontraron proximos partidos esta semana
-    </span>
-  </p>
-  <!--<ion-card mode="ios">
-    <ion-card-header>-->
-      <!--<ion-card-subtitle>PROXIMO PARTIDO</ion-card-subtitle>-->
-      <!--<ion-card-title>Card Title</ion-card-title>-->
-      <!--<ion-grid class="points-grid">
-        <ion-row>
-          <ion-col size="4">
-            <p>
-              Casa
-            </p>
-          </ion-col>
-          <ion-col size="4"></ion-col>
-          <ion-col>
-            <p>
-              Visitante
-            </p>
-          </ion-col>
-        </ion-row>
-        <ion-row>
-          <ion-col>
-            <h2>
-              Manchester
-            </h2>
-          </ion-col>
-          <ion-col>
-            <h2>
-              -
-            </h2>
-          </ion-col>
-          <ion-col>
-            <h2>
-              Chelsea
-            </h2>
-          </ion-col>
-        </ion-row>
-      </ion-grid>
-    </ion-card-header>-->
-  
-    <!--<ion-card-content>-->
-      <!--Keep close to Nature's heart... and break clear away, once in awhile,
-      and climb a mountain or spend a week in the woods. Wash your spirit clean.-->
-      <!--<p>
-        Estadio: Old Trafford
-      </p>
-    </ion-card-content>
-  </ion-card>-->
+    <!-- Error -->
+    <div class="state-card is-error" *ngIf="!loading && error">
+      <div class="state-icon"><span class="material-icons">error_outline</span></div>
+      <h3>Error al cargar partidos</h3>
+      <p>{{ error }}</p>
+      <button type="button" class="retry-btn" (click)="loadFixtures()">
+        <span class="material-icons">refresh</span>
+        <span>Reintentar</span>
+      </button>
+    </div>
 
-    <ion-card mode="ios" *ngFor="let match of prox_matches"> 
-      <ion-card-header>
-        <ion-card-subtitle>PROXIMO PARTIDO</ion-card-subtitle>
-        <!--<ion-card-title>Card Title</ion-card-title>-->
-        <ion-grid class="points-grid">
-          <ion-row>
-            <ion-col size="4">
-              <p>
-                Casa
-              </p>
-            </ion-col>
-            <ion-col size="4"></ion-col>
-            <ion-col>
-              <p>
-                Visitante
-              </p>
-            </ion-col>
-          </ion-row>
-          <ion-row>
-            <ion-col>
-              <img [src]="match.home_team.logo" alt="">
-              <h2>
-                {{ match.home_team.name }}
-              </h2>
-            </ion-col>
-            <ion-col>
-              <h2>
-                -
-              </h2>
-            </ion-col>
-            <ion-col>
-              <img [src]="match.away_team.logo" alt="">
-              <h2>
-                {{ match.away_team.name }}
-              </h2>
-            </ion-col>
-          </ion-row>
-        </ion-grid>
-      </ion-card-header>
-    
-      <ion-card-content>
-        <!--Keep close to Nature's heart... and break clear away, once in awhile,
-        and climb a mountain or spend a week in the woods. Wash your spirit clean.-->
-        <p *ngIf="match.venue != null">
-          <ion-icon name="earth-outline"></ion-icon> <!--Estadio: -->{{ match.venue.name }} - {{ match.venue.city }}
-        </p>
-        <br>
-        <p *ngIf="match.match_start != null">
-          <ion-icon name="stopwatch-outline"></ion-icon> <!-- Tiempo: -->{{ match.match_start }}
-        </p>
-      </ion-card-content>
-    </ion-card>
+    <ng-container *ngIf="!loading && !error">
 
-    <h2 class="heading" mode="ios">
-      Latest Matches History
-    </h2>
+      <!-- EN VIVO -->
+      <ng-container *ngIf="segment === 'live'">
+        <div class="state-card" *ngIf="live.length === 0">
+          <div class="state-icon"><span class="material-icons">sensors_off</span></div>
+          <h3>Sin partidos en juego</h3>
+          <p>En este momento no hay encuentros disputándose en directo en esta competición.</p>
+        </div>
 
-    <p class="sub-heading-text">
-      Partidos terminados y su historial
-    </p>
+        <div class="live-grid" *ngIf="live.length > 0">
+          <div
+            class="live-card ion-activatable"
+            *ngFor="let fixture of live"
+            (click)="goToMatch(fixture.fixture.id)">
+            <ion-ripple-effect></ion-ripple-effect>
+            <div class="live-head">
+              <span class="live-pill">
+                <span class="pulse-dot"></span>
+                <span>EN VIVO · {{ fixture.fixture.status.elapsed }}'</span>
+              </span>
+              <span class="round-note">{{ fixture.league.round }}</span>
+            </div>
 
-    <ngx-datatable [scrollbarH]="true" *ngIf="this.ended_matches.length > 0" [headerHeight]="50" [footerHeight]="50" [limit]="10" class="dark datatable" [columnMode]="'force'" [rowHeight]="50" [rows]="this.ended_matches" [columns]="columns" class="material"  (activate)="goToStats($event)"> 
+            <div class="live-board">
+              <div class="side">
+                <div class="crest-box">
+                  <img [src]="fixture.teams.home.logo" [alt]="fixture.teams.home.name">
+                </div>
+                <span>{{ fixture.teams.home.name }}</span>
+              </div>
+              <div class="score tabular">{{ liveScore(fixture) }}</div>
+              <div class="side">
+                <div class="crest-box">
+                  <img [src]="fixture.teams.away.logo" [alt]="fixture.teams.away.name">
+                </div>
+                <span>{{ fixture.teams.away.name }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
 
-    </ngx-datatable>
+      <!-- RESULTADOS / PRÓXIMOS AGRUPADOS POR JORNADA -->
+      <ng-container *ngIf="segment !== 'live'">
+        <div class="state-card" *ngIf="visibleGroups.length === 0">
+          <div class="state-icon"><span class="material-icons">event_busy</span></div>
+          <h3>No hay encuentros</h3>
+          <p>{{ teamQuery ? 'Ningún partido coincide con ese club.' : 'No hay partidos disponibles en esta sección.' }}</p>
+          <button type="button" class="retry-btn" *ngIf="teamQuery" (click)="clearSearch()">
+            Limpiar filtro
+          </button>
+        </div>
 
-    <h2 class="heading" mode="ios">
-      Upcoming Matches
-    </h2>
+        <section class="round-block" *ngFor="let group of visibleGroups">
+          <header class="round-head">
+            <h3>{{ group.round }}</h3>
+            <span class="tabular">{{ group.items.length }} {{ group.items.length === 1 ? 'partido' : 'partidos' }}</span>
+          </header>
 
-    <p class="sub-heading-text">
-      <!--Proximo p-->Partidos en las proximas jornadas
-    </p>
+          <div class="round-card">
+            <div
+              class="fx-row ion-activatable"
+              *ngFor="let item of group.items"
+              (click)="goToMatch(item.id)">
+              <ion-ripple-effect></ion-ripple-effect>
 
-    <ngx-datatable [scrollbarH]="true" *ngIf="this.upcoming_matches.length > 0" [headerHeight]="50" [footerHeight]="50" [limit]="10" class="dark datatable" [columnMode]="'force'" [rowHeight]="50" [rows]="this.upcoming_matches" [columns]="columns2" class="material">
-    
-    </ngx-datatable>
-    <ng-template #iconsTemplate let-row="row" let-value="value" let-i="index">
-      <section class="name-logo">
-        <img [src]="row.away_logo" alt="">
-        <span>
-          {{ value }}
-        </span>
-      </section>
-    </ng-template>
+              <div class="fx-main">
+                <div class="fx-team home" [class.winner]="item.homeWinner">
+                  <span class="t-name">{{ item.home }}</span>
+                  <img [src]="item.homeLogo" [alt]="item.home" loading="lazy">
+                </div>
 
+                <div class="fx-center tabular" [class.upcoming]="segment === 'upcoming'">
+                  {{ item.centerBadge }}
+                </div>
 
+                <div class="fx-team away" [class.winner]="item.awayWinner">
+                  <img [src]="item.awayLogo" [alt]="item.away" loading="lazy">
+                  <span class="t-name">{{ item.away }}</span>
+                </div>
+              </div>
 
+              <div class="fx-sub">
+                <span>{{ item.dateShort }}</span>
+                <span *ngIf="item.venue">· {{ item.venue }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="more-wrap" *ngIf="hasMoreGroups">
+          <button type="button" class="more-btn" (click)="showMore()">
+            <span>Cargar más jornadas</span>
+            <span class="material-icons">expand_more</span>
+          </button>
+        </div>
+      </ng-container>
+
+    </ng-container>
+  </div>
 </ion-content>

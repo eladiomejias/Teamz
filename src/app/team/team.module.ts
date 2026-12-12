@@ -7,13 +7,15 @@ import { IonicModule } from '@ionic/angular';
 import { TeamPageRoutingModule } from './team-routing.module';
 
 import { TeamPage } from './team.page';
+import { SharedModule } from '../shared/shared.module';
 
 @NgModule({
   imports: [
     CommonModule,
     FormsModule,
     IonicModule,
-    TeamPageRoutingModule
+    TeamPageRoutingModule,
+    SharedModule
   ],
   declarations: [TeamPage]
 })

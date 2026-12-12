@@ -1,77 +1,160 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { ToastController } from '@ionic/angular';
+import { combineLatest, Subscription } from 'rxjs';
+import { SeasonService } from '../services/season.service';
+import { PwaService } from '../services/pwa.service';
+import {
+  COUNTRY_FLAG,
+  LEAGUE_LOGO,
+  LeagueConfig,
+  TOP_LEAGUES
+} from '../config/leagues.config';
+
+export type LeagueFilter = 'all' | 'League' | 'Cup' | 'favs';
 
 @Component({
   selector: 'app-home',
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
 })
-export class HomePage {
+export class HomePage implements OnInit, OnDestroy {
 
-  // id leagues
-  idPremier = 237;
-  england = 42;
-  //////////////
-  idChampions = 3;
-  /////////////
-  idLiga = 538;
-  spain = 113;
-  ////////////
-  idEuropa = 7;
+  private readonly favStorageKey = 'teamz.favLeagues';
 
-  // Query for the toggle that is used to change between themes
-  toggle;
-  prefersDark;
+  leagues: LeagueConfig[] = TOP_LEAGUES;
+  filteredLeagues: LeagueConfig[] = TOP_LEAGUES;
+  favoriteIds: number[] = [];
+  selectedSeason: number;
+  searchTerm = '';
+  activeFilter: LeagueFilter = 'all';
 
-  constructor(public router: Router, public toastController: ToastController) {}
+  canInstall = false;
+  isStandalone = false;
+  isOnline = true;
 
-  ionViewDidEnter(){
-    // Query for the toggle that is used to change between themes
-    
-    // this.toggle = document.querySelector('#themeToggle');
+  private pwaSub: Subscription;
 
-    // Listen for the toggle check/uncheck to toggle the dark class on the <body>
-      
-    /*
-    this.toggle.addEventListener('ionChange', (ev) => {
-        console.log("Ion change!");
-        document.body.classList.toggle('dark', ev.detail.checked);
-      });
-      */
-
-      //this.prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
-
-      // Listen for changes to the prefers-color-scheme media query
-      // this.prefersDark.addListener((e) => this.checkToggle(e.matches));
+  constructor(
+    public router: Router,
+    private seasonService: SeasonService,
+    private pwaService: PwaService
+  ) {
+    this.selectedSeason = this.seasonService.season;
+    this.favoriteIds = this.readFavorites();
+    this.applyFilter();
   }
 
-  // Called when the app loads
-  loadApp() {
-    this.checkToggle(this.prefersDark.matches);
+  ngOnInit() {
+    this.pwaSub = combineLatest([
+      this.pwaService.canInstall$,
+      this.pwaService.isStandalone$,
+      this.pwaService.isOnline$
+    ]).subscribe(([canInstall, standalone, online]) => {
+      this.canInstall = canInstall;
+      this.isStandalone = standalone;
+      this.isOnline = online;
+    });
   }
 
-  // Called by the media query to check/uncheck the toggle
-  checkToggle(shouldCheck) {
-    this.toggle.checked = shouldCheck;
+  ngOnDestroy() {
+    if (this.pwaSub) {
+      this.pwaSub.unsubscribe();
+    }
   }
 
-  individual(){
-    
+  get seasonLabel(): string {
+    return `${this.selectedSeason}/${String(this.selectedSeason + 1).slice(2)}`;
   }
 
-  goToPage(id, country){
-   // this.router.navigate(['/individual-league'], {queryParams: { league: id, countryid: country } })
-   this.router.navigate(['/individual-league/' + id], {queryParams: { league: id, countryid: country } })
+  leagueLogo(id: number): string {
+    return LEAGUE_LOGO(id);
   }
 
-  async notAvalaible(){
-      const toast = await this.toastController.create({
-        message: 'Esta liga no esta disponible.',
-        duration: 2000
-      });
-      toast.present();
+  countryFlag(code: string): string {
+    return COUNTRY_FLAG(code);
   }
 
+  isFavorite(id: number): boolean {
+    return this.favoriteIds.indexOf(id) !== -1;
+  }
 
+  toggleFavorite(league: LeagueConfig, event: Event) {
+    event.stopPropagation();
+    const idx = this.favoriteIds.indexOf(league.id);
+    if (idx === -1) {
+      this.favoriteIds = [...this.favoriteIds, league.id];
+    } else {
+      this.favoriteIds = this.favoriteIds.filter(id => id !== league.id);
+    }
+    try {
+      localStorage.setItem(this.favStorageKey, JSON.stringify(this.favoriteIds));
+    } catch (e) {}
+    this.applyFilter();
+  }
+
+  setFilter(filter: LeagueFilter) {
+    this.activeFilter = filter;
+    this.applyFilter();
+  }
+
+  onSearchChange(value: string) {
+    this.searchTerm = value || '';
+    this.applyFilter();
+  }
+
+  clearSearch() {
+    this.searchTerm = '';
+    this.applyFilter();
+  }
+
+  onSeasonChange(value: any) {
+    this.selectedSeason = Number(value);
+    this.seasonService.setSeason(this.selectedSeason);
+  }
+
+  goToLeague(league: LeagueConfig) {
+    this.router.navigate(['/individual-league', league.id], {
+      queryParams: { season: this.selectedSeason }
+    });
+  }
+
+  openInstall() {
+    this.pwaService.openInstallBanner();
+  }
+
+  private applyFilter() {
+    const q = this.searchTerm.trim().toLowerCase();
+    const filtered = this.leagues.filter(league => {
+      if (this.activeFilter === 'League' && league.type !== 'League') {
+        return false;
+      }
+      if (this.activeFilter === 'Cup' && league.type !== 'Cup') {
+        return false;
+      }
+      if (this.activeFilter === 'favs' && !this.isFavorite(league.id)) {
+        return false;
+      }
+      if (q) {
+        return league.name.toLowerCase().indexOf(q) !== -1 ||
+          league.country.toLowerCase().indexOf(q) !== -1;
+      }
+      return true;
+    });
+
+    this.filteredLeagues = filtered.sort((a, b) => {
+      const aFav = this.isFavorite(a.id) ? 1 : 0;
+      const bFav = this.isFavorite(b.id) ? 1 : 0;
+      return bFav - aFav;
+    });
+  }
+
+  private readFavorites(): number[] {
+    try {
+      const raw = localStorage.getItem(this.favStorageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.map(n => Number(n)) : [];
+    } catch (e) {
+      return [];
+    }
+  }
 }

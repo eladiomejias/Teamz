@@ -1,31 +1,168 @@
 <ion-header>
   <ion-toolbar>
-    <ion-buttons slot="start">      
-    <!--<ion-title>top-scorers</ion-title>-->
-      <ion-back-button></ion-back-button>
-      <ion-title>
-        Goleadores
-      </ion-title>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
     </ion-buttons>
+    <ion-title>Líderes</ion-title>
+    <div slot="end" class="toolbar-end-group">
+      <button type="button" class="icon-action-btn" (click)="shareLeaders()" aria-label="Compartir líderes">
+        <span class="material-icons">share</span>
+      </button>
+      <app-pwa-install-button></app-pwa-install-button>
+      <app-theme-toggle></app-theme-toggle>
+    </div>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <h2 class="heading">
-    Tabla de goleadores
-  </h2>
-  <p class="sub-heading">
-    En esta lista estan las posiciones de los goleadores.
-  </p>
+  <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
 
-  <ngx-datatable id="darked" [scrollbarH]="true" class="dark shadow-md darked" [headerHeight]="50" [columnMode]="'force'" [rowHeight]="50" [rows]="scorers" [columns]="columns2" class="material"> 
-    <!--<ngx-datatable-column *ngFor="let column of columns2; let i = index;" name="{{columns2.name}}" prop="{{columns2.prop}}">
-      <ng-template #buttonstemplate let-value="value" let-row="row" *ngIf="column.name==='Actions'" ngx-datatable-cell-template>
-        <span>
-          <h2>ache dos</h2>
-        </span>
-      </ng-template>
-    </ngx-datatable-column>-->
-  </ngx-datatable>
+  <section class="comp-hero">
+    <div class="comp-hero-inner">
+      <div class="comp-emblem">
+        <img [src]="leagueLogo" [alt]="league ? league.name : 'Liga'">
+      </div>
+      <div class="comp-info">
+        <h1>{{ league ? league.name : 'Liga' }}</h1>
+        <div class="comp-tags">
+          <span class="type-pill" [class.is-cup]="isCup">{{ isCup ? 'Copa UEFA' : 'Liga' }}</span>
+          <span class="country-pill" *ngIf="league">
+            <img [src]="countryFlag" [alt]="league.country">
+            <span>{{ league.country }}</span>
+          </span>
+        </div>
+      </div>
+      <app-season-selector
+        class="comp-season"
+        [season]="season"
+        (seasonChange)="onSeasonChange($event)">
+      </app-season-selector>
+    </div>
+  </section>
 
+  <div class="app-shell">
+    <app-league-nav [leagueId]="leagueId" [season]="season" active="scorers"></app-league-nav>
+
+    <ion-segment
+      mode="md"
+      class="app-segment"
+      [value]="segment"
+      (ionChange)="onSegmentChange($event.detail.value)">
+      <ion-segment-button value="scorers">
+        <ion-label>Goleadores</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="assists">
+        <ion-label>Asistentes</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+
+    <!-- Skeletons -->
+    <div class="skeleton-stack" *ngIf="loading">
+      <div class="skeleton-row tall"></div>
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]"></div>
+    </div>
+
+    <!-- Error -->
+    <div class="state-card is-error" *ngIf="!loading && error">
+      <div class="state-icon">
+        <span class="material-icons">error_outline</span>
+      </div>
+      <h3>Error al cargar jugadores</h3>
+      <p>{{ error }}</p>
+      <button type="button" class="retry-btn" (click)="load()">
+        <span class="material-icons">refresh</span>
+        <span>Reintentar</span>
+      </button>
+    </div>
+
+    <ng-container *ngIf="!loading && !error">
+      <div class="state-card" *ngIf="rows.length === 0">
+        <div class="state-icon"><span class="material-icons">emoji_events</span></div>
+        <h3>Sin estadísticas de jugadores</h3>
+        <p>No hay datos disponibles para esta competición o temporada.</p>
+      </div>
+
+      <!-- Podio Top 3 -->
+      <section class="podium-grid" *ngIf="podium.length === 3">
+        <!-- #2 Plata -->
+        <div class="podium-card silver" (click)="goToTeam(podium[1].teamId)">
+          <span class="medal-badge">#2</span>
+          <div class="podium-avatar">
+            <img *ngIf="podium[1].photo" [src]="podium[1].photo" [alt]="podium[1].player">
+            <span *ngIf="!podium[1].photo" class="initials">{{ podium[1].initials }}</span>
+            <img *ngIf="podium[1].teamLogo" [src]="podium[1].teamLogo" [alt]="podium[1].team" class="club-mini">
+          </div>
+          <h4>{{ podium[1].player }}</h4>
+          <span class="club-label">{{ podium[1].team }}</span>
+          <div class="metric-pill tabular">
+            <strong>{{ statValue(podium[1]) }}</strong>
+            <span>{{ segment === 'assists' ? 'asist.' : 'goles' }}</span>
+          </div>
+        </div>
+
+        <!-- #1 Oro -->
+        <div class="podium-card gold" (click)="goToTeam(podium[0].teamId)">
+          <span class="medal-badge">#1</span>
+          <div class="podium-avatar">
+            <img *ngIf="podium[0].photo" [src]="podium[0].photo" [alt]="podium[0].player">
+            <span *ngIf="!podium[0].photo" class="initials">{{ podium[0].initials }}</span>
+            <img *ngIf="podium[0].teamLogo" [src]="podium[0].teamLogo" [alt]="podium[0].team" class="club-mini">
+          </div>
+          <h4>{{ podium[0].player }}</h4>
+          <span class="club-label">{{ podium[0].team }}</span>
+          <div class="metric-pill primary tabular">
+            <strong>{{ statValue(podium[0]) }}</strong>
+            <span>{{ segment === 'assists' ? 'asist.' : 'goles' }}</span>
+          </div>
+        </div>
+
+        <!-- #3 Bronce -->
+        <div class="podium-card bronze" (click)="goToTeam(podium[2].teamId)">
+          <span class="medal-badge">#3</span>
+          <div class="podium-avatar">
+            <img *ngIf="podium[2].photo" [src]="podium[2].photo" [alt]="podium[2].player">
+            <span *ngIf="!podium[2].photo" class="initials">{{ podium[2].initials }}</span>
+            <img *ngIf="podium[2].teamLogo" [src]="podium[2].teamLogo" [alt]="podium[2].team" class="club-mini">
+          </div>
+          <h4>{{ podium[2].player }}</h4>
+          <span class="club-label">{{ podium[2].team }}</span>
+          <div class="metric-pill tabular">
+            <strong>{{ statValue(podium[2]) }}</strong>
+            <span>{{ segment === 'assists' ? 'asist.' : 'goles' }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lista clasificada -->
+      <div class="players-card" *ngIf="restRows.length > 0">
+        <div
+          class="player-row"
+          *ngFor="let row of restRows"
+          (click)="goToTeam(row.teamId)">
+          <span class="p-rank tabular">{{ row.pos }}</span>
+
+          <div class="p-avatar">
+            <img *ngIf="row.photo" [src]="row.photo" [alt]="row.player" loading="lazy">
+            <span *ngIf="!row.photo" class="initials">{{ row.initials }}</span>
+          </div>
+
+          <div class="p-info">
+            <h3>{{ row.player }}</h3>
+            <div class="p-meta">
+              <img *ngIf="row.teamLogo" [src]="row.teamLogo" [alt]="row.team" loading="lazy">
+              <span>{{ row.team }}</span>
+              <span class="dot-sep" *ngIf="row.appearances > 0">· {{ row.appearances }} PJ</span>
+            </div>
+          </div>
+
+          <div class="p-stat tabular">
+            <strong>{{ statValue(row) }}</strong>
+            <span>{{ segment === 'assists' ? 'asist.' : 'goles' }}</span>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
 </ion-content>

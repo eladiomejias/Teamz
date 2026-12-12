@@ -5,7 +5,7 @@ import { IndividualLeaguePage } from './individual-league.page';
 
 const routes: Routes = [
   {
-    path: '',
+    path: ':id',
     component: IndividualLeaguePage
   }
 ];

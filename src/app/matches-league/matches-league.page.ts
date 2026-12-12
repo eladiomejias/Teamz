@@ -1,232 +1,300 @@
-import { Component, OnInit, TemplateRef, ViewChild, ChangeDetectorRef} from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { distinctUntilChanged, map } from 'rxjs/operators';
 import { DataService } from '../data.service';
-import { LoadingController } from '@ionic/angular';
+import { SeasonService } from '../services/season.service';
+import { PwaService } from '../services/pwa.service';
+import { Fixture } from '../models/football.models';
+import {
+  COUNTRY_FLAG,
+  FINISHED_STATUSES,
+  LEAGUE_LOGO,
+  LeagueConfig,
+  LIVE_STATUSES,
+  TOP_LEAGUES,
+  UPCOMING_STATUSES
+} from '../config/leagues.config';
+
+export interface MatchItem {
+  id: number;
+  roundLabel: string;
+  home: string;
+  homeLogo: string;
+  homeWinner: boolean;
+  away: string;
+  awayLogo: string;
+  awayWinner: boolean;
+  centerBadge: string;
+  dateShort: string;
+  venue: string;
+}
+
+export interface MatchGroup {
+  round: string;
+  items: MatchItem[];
+}
 
 @Component({
   selector: 'app-matches-league',
   templateUrl: './matches-league.page.html',
   styleUrls: ['./matches-league.page.scss'],
 })
-export class MatchesLeaguePage implements OnInit {
+export class MatchesLeaguePage implements OnInit, OnDestroy {
 
-  @ViewChild('iconsTemplate') iconsTemplate: TemplateRef<any>;
+  leagueId: number;
+  season: number;
+  league: LeagueConfig;
+  leagueLogo: string;
+  isCup = false;
 
-  // Assign variables
-  id;
-  countryId;
-  matches = [];
-  season;
-  loading;
-  dateValue;
+  segment = 'results';
+  teamQuery = '';
 
-  // matches variable
-  prox_matches = [];
-  live_matches = [];
-  ended_matches = [];
-  upcoming_matches = [];
+  live: Fixture[] = [];
+  allGroups: MatchGroup[] = [];
+  visibleGroups: MatchGroup[] = [];
+  visibleCount = 5;
 
-  // data table variables
-  columns = []; // column for the latest matches (finished matches)
-  columns2 = []; // column for the upcomings matches
-  live = false;
+  loading = false;
+  error = '';
 
+  private finished: Fixture[] = [];
+  private upcoming: Fixture[] = [];
+  private routeSub: Subscription;
 
-  constructor(private route: Router, private activatedRoute: ActivatedRoute, private dataService: DataService, private changeRef: ChangeDetectorRef, public loadingController: LoadingController) { 
-    this.activatedRoute.queryParams.subscribe(params => {
-      this.presentLoading();
-      this.id = parseInt(params['league']);
-      this.countryId = parseInt(params['countryid']);
-      console.log(this.id);
-      this.dataService.getSeasonsById(this.id).subscribe(response => {
-        this.season = response["data"][0].season_id;
-        //console.log(this.season);
-        this.getMatches();
-      })
-    });
-
-  }
+  constructor(
+    private dataService: DataService,
+    private route: ActivatedRoute,
+    private router: Router,
+    private seasonService: SeasonService,
+    private pwaService: PwaService
+  ) {}
 
   ngOnInit() {
-    this.live_matches = [];
-    this.columns = [
-      {
-        prop: "round", name: "R"
-      },
-      {
-        prop: "home", name: "Local"
-      },
-      {
-        prop: "away_team", name: "Visitante", cellTemplate: this.iconsTemplate
-      },
-      {
-        prop: "date_time", name: "Fecha"
-      },
-      {
-        prop: "result", name: "Marcador"
-      }
-    ]
-  }
-
-  ngAfterViewInit(){
-    // Finished
-    this.columns = [
-      {
-        prop: "round", name: "F", width: 27
-      },
-      {
-        prop: "home_team", name: "Local", width: 250
-      },
-      {
-        prop: "away_team", name: "Visitante", width: 250
-      },
-      {
-        prop: "result", name: "Resultado", width: 150
-      },
-      {
-        prop: "date_time", name: "Fecha", width: 300
-      }
-    ];
-
-    // Upcoming
-    this.columns2 = [
-      {
-        prop: "round", name: "F", width: 27
-      },
-      {
-        prop: "home", name: "Local", width: 250
-      },
-      {
-        prop: "away_team", name: "Visitante", cellTemplate: this.iconsTemplate, width: 250
-      },
-     /* {
-        prop: "result", name: "Marcador"
-      }, */
-      {
-        prop: "date_time", name: "Fecha", width: 300
-      }
-    ]
-  }
-
-  getMatches(){
-    this.dataService.getMatchesBySeason(this.season).subscribe(response => {
-      this.matches = response["data"];
-      console.log(this.matches);
-      this.proxMatches();
-      //currentMatches();
-      //matchHistoryBefore();
-      //matchHistoryAfter();
+    this.routeSub = this.route.queryParams.pipe(
+      map(query => ({
+        league: Number(query['league']),
+        season: Number(query['season']) || this.seasonService.season
+      })),
+      distinctUntilChanged((a, b) => a.league === b.league && a.season === b.season)
+    ).subscribe(({ league, season }) => {
+      this.leagueId = league;
+      this.season = season;
+      this.seasonService.setSeason(season);
+      this.setupLeague();
+      this.loadFixtures();
     });
   }
 
-  proxMatches(){
-    this.dateValue = this.dateSevenDays();
-    let strings = [];
-
-    this.matches.sort(function(a, b){
-      return a.status_code - b.status_code;
-    });  
-    for (let index = 0; index < this.matches.length; index++) {
-      //this.matches[index]["real_time"] = new Date(Date.parse(this.matches[index].match_start + ' GMT'));
-      //console.log(this.matches[index]["real_time"]);
-      if(this.matches[index].status_code == 0 || this.matches[index].status == "notstarted"){
-        console.log(this.matches.length);
-        // here got 
-        // this.prox_matches.push(this.matches[index]);
-        // console.log("  " + this.matches[index].match_start.split(" ")[0] + " ");
-       if(this.matches[index].match_start.split(" ")[0] <= this.dateValue){
-         // console.log("  " + this.matches[index].match_start.split(" ")[0] + " ");
-         this.prox_matches.push(this.matches[index]);
-       }
-      }
-
-      if(this.matches[index].status_code == 1 || this.matches[index].status_code == 11 || this.matches[index].status == "halftime"){
-        this.live = true;
-        this.live_matches.push(this.matches[index]);
-        /*this.live_matches.push({
-          home_team: this.matches[index].home_team.name,
-          away_team: this.matches[index].away_team.name,
-          date_time: this.matches[index].match_start,
-          round: this.matches[index].round.name,
-          result: this.matches[index].stats.home_score + " - " + this.matches[index].stats.away_score,
-          match_id: this.matches[index].match_id,
-          away_logo: this.matches[index].away_team.logo,
-          home_logo: this.matches[index].home_team.logo
-        });*/
-      }
-      if(this.matches[index].status_code == 3){
-        //this.ended_matches.push(this.matches[index]);
-        this.ended_matches.push({
-          home_team: this.matches[index].home_team.name,
-          away_team: this.matches[index].away_team.name,
-          date_time: this.matches[index].match_start,
-          round: this.matches[index].round.name,
-          result: this.matches[index].stats.home_score + " - " + this.matches[index].stats.away_score,
-          match_id: this.matches[index].match_id,
-          away_logo: this.matches[index].away_team.logo,
-          home_logo: this.matches[index].home_team.logo
-        });
-      }
-      if(this.matches[index].status_code == 17){
-        //this.upcoming_matches.push(this.matches[index]);
-        this.upcoming_matches.push({
-          home: this.matches[index].home_team.name,
-          away_team: this.matches[index].away_team.name,
-          date_time: this.matches[index].match_start,
-          round: this.matches[index].round.name,
-          result: this.matches[index].stats.home_score + " - " + this.matches[index].stats.away_score,
-          match_id: this.matches[index].match_id
-        });
-      }
+  ngOnDestroy() {
+    if (this.routeSub) {
+      this.routeSub.unsubscribe();
     }
-    console.log(this.prox_matches);
-    console.log(this.ended_matches);
-    console.log(this.live_matches);
-    this.changeRef.detectChanges();
-    this.loading.dismiss();
   }
 
-  changeGMT(date_string){
-    return new Date(Date.parse(date_string + ' GMT'))
+  get countryFlag(): string {
+    return this.league ? COUNTRY_FLAG(this.league.flag) : '';
   }
 
-  goToStats(e){
-    //console.log(e.row);
-    if(e.type == 'click') {
-      this.getMatchID(e);
+  get hasMoreGroups(): boolean {
+    return this.visibleGroups.length < this.allGroups.length;
+  }
+
+  loadFixtures(refresherEvent?: any) {
+    if (!refresherEvent) {
+      this.loading = true;
     }
-    //this.route.navigateByUrl(["/match-stats"]);
-  }
+    this.error = '';
 
-  getMatchID(e){
-    console.log(e.row);
-    this.live_matches = [];
-    this.prox_matches = [];
-    this.upcoming_matches = [];
-    this.ended_matches = [];
-    this.route.navigate(["/match-stats"], { queryParams: { id: e.row.match_id } });
-  }
-
-  goToMatch(matchID){
-    this.live_matches = [];
-    this.prox_matches = [];
-    this.upcoming_matches = [];
-    this.ended_matches = []
-    this.route.navigate(["/match-stats"], { queryParams: { id: matchID } });
-  }
-
-  async presentLoading() {
-    this.loading = await this.loadingController.create({
-      cssClass: 'loader-class',
-      message: 'Cargando datos',
+    this.dataService.getFixturesBySeason(this.leagueId, this.season).subscribe({
+      next: (fixtures: Fixture[]) => {
+        this.classify(fixtures || []);
+        this.loading = false;
+        if (refresherEvent) {
+          refresherEvent.target.complete();
+        }
+      },
+      error: err => {
+        this.error = (err && err.message) ? err.message : 'No se pudieron cargar los partidos.';
+        this.loading = false;
+        if (refresherEvent) {
+          refresherEvent.target.complete();
+        }
+      }
     });
-    await this.loading.present();
   }
 
-  dateSevenDays(){
-    var myDate = new Date(new Date().setDate(new Date().getDate() + 8))
-    var responsed = myDate.toISOString().split("T")[0];
-    return responsed;
+  doRefresh(event: any) {
+    this.dataService.clearCache();
+    this.loadFixtures(event);
   }
 
+  onSegmentChange(value: any) {
+    this.segment = value;
+    this.visibleCount = 5;
+    if (value !== 'live') {
+      this.rebuildGroups();
+    }
+  }
+
+  onSearch(value: string) {
+    this.teamQuery = value || '';
+    this.visibleCount = 8;
+    this.rebuildGroups();
+  }
+
+  clearSearch() {
+    this.teamQuery = '';
+    this.visibleCount = 5;
+    this.rebuildGroups();
+  }
+
+  showMore() {
+    this.visibleCount += 5;
+    this.visibleGroups = this.allGroups.slice(0, this.visibleCount);
+  }
+
+  onSeasonChange(season: number) {
+    this.router.navigate([], {
+      queryParams: { season },
+      queryParamsHandling: 'merge',
+      replaceUrl: true
+    });
+  }
+
+  liveScore(fixture: Fixture): string {
+    const home = fixture.goals.home === null ? '0' : fixture.goals.home;
+    const away = fixture.goals.away === null ? '0' : fixture.goals.away;
+    return `${home} - ${away}`;
+  }
+
+  goToMatch(fixtureId: number) {
+    this.router.navigate(['/match-stats'], {
+      queryParams: { id: fixtureId, league: this.leagueId, season: this.season }
+    });
+  }
+
+  shareMatches() {
+    this.pwaService.share({
+      title: `Partidos · ${this.league ? this.league.name : 'Teamz'}`,
+      text: `Resultados y calendario de ${this.league ? this.league.name : 'la liga'} en Teamz.`
+    });
+  }
+
+  private setupLeague() {
+    this.league = TOP_LEAGUES.find(l => l.id === this.leagueId) || null;
+    this.leagueLogo = LEAGUE_LOGO(this.leagueId);
+    this.isCup = !!(this.league && this.league.type === 'Cup');
+  }
+
+  private classify(fixtures: Fixture[]) {
+    this.live = [];
+    this.finished = [];
+    this.upcoming = [];
+
+    fixtures.forEach(fixture => {
+      const status = fixture.fixture.status.short;
+      if (LIVE_STATUSES.indexOf(status) !== -1) {
+        this.live.push(fixture);
+      } else if (FINISHED_STATUSES.indexOf(status) !== -1) {
+        this.finished.push(fixture);
+      } else if (UPCOMING_STATUSES.indexOf(status) !== -1) {
+        this.upcoming.push(fixture);
+      }
+    });
+
+    this.finished.sort((a, b) => b.fixture.timestamp - a.fixture.timestamp);
+    this.upcoming.sort((a, b) => a.fixture.timestamp - b.fixture.timestamp);
+
+    if (this.finished.length === 0 && this.upcoming.length > 0 && this.segment === 'results') {
+      this.segment = 'upcoming';
+    }
+
+    this.rebuildGroups();
+  }
+
+  private rebuildGroups() {
+    const source = this.segment === 'upcoming' ? this.upcoming : this.finished;
+    const q = this.teamQuery.trim().toLowerCase();
+
+    const filtered = q
+      ? source.filter(fx =>
+          fx.teams.home.name.toLowerCase().indexOf(q) !== -1 ||
+          fx.teams.away.name.toLowerCase().indexOf(q) !== -1)
+      : source;
+
+    const groupMap = new Map<string, MatchItem[]>();
+    const order: string[] = [];
+
+    filtered.forEach(fx => {
+      const roundKey = this.formatRoundTitle(fx.league.round);
+      if (!groupMap.has(roundKey)) {
+        groupMap.set(roundKey, []);
+        order.push(roundKey);
+      }
+      groupMap.get(roundKey).push(this.toMatchItem(fx));
+    });
+
+    this.allGroups = order.map(round => ({
+      round,
+      items: groupMap.get(round) || []
+    }));
+
+    this.visibleGroups = this.allGroups.slice(0, this.visibleCount);
+  }
+
+  private toMatchItem(fx: Fixture): MatchItem {
+    const hGoals = fx.goals.home;
+    const aGoals = fx.goals.away;
+    const hasScore = hGoals !== null && hGoals !== undefined && aGoals !== null && aGoals !== undefined;
+
+    return {
+      id: fx.fixture.id,
+      roundLabel: this.formatRoundTitle(fx.league.round),
+      home: fx.teams.home.name,
+      homeLogo: fx.teams.home.logo,
+      homeWinner: !!(fx.teams.home.winner || (hasScore && hGoals > aGoals)),
+      away: fx.teams.away.name,
+      awayLogo: fx.teams.away.logo,
+      awayWinner: !!(fx.teams.away.winner || (hasScore && aGoals > hGoals)),
+      centerBadge: this.segment === 'upcoming'
+        ? this.formatTime(fx.fixture.date)
+        : `${hGoals === null ? '-' : hGoals} - ${aGoals === null ? '-' : aGoals}`,
+      dateShort: this.formatDay(fx.fixture.date),
+      venue: (fx.fixture.venue && fx.fixture.venue.name) ? fx.fixture.venue.name : ''
+    };
+  }
+
+  private formatRoundTitle(round: string): string {
+    if (!round) {
+      return 'Partidos';
+    }
+    if (/^\d+$/.test(round.trim())) {
+      return `Jornada ${round.trim()}`;
+    }
+    const parts = round.split(' - ');
+    if (parts.length > 1 && /^\d+$/.test(parts[1].trim())) {
+      return `Jornada ${parts[1].trim()}`;
+    }
+    return round;
+  }
+
+  private formatDay(iso: string): string {
+    if (!iso) {
+      return '';
+    }
+    const date = new Date(iso);
+    return date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+  }
+
+  private formatTime(iso: string): string {
+    if (!iso) {
+      return 'vs';
+    }
+    const date = new Date(iso);
+    const h = String(date.getHours()).padStart(2, '0');
+    const m = String(date.getMinutes()).padStart(2, '0');
+    return `${h}:${m}`;
+  }
 }

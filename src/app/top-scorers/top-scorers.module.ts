@@ -9,6 +9,7 @@ import { TopScorersPageRoutingModule } from './top-scorers-routing.module';
 import { TopScorersPage } from './top-scorers.page';
 
 import { NgxDatatableModule } from '@swimlane/ngx-datatable';
+import { SharedModule } from '../shared/shared.module';
 
 @NgModule({
   imports: [
@@ -16,7 +17,8 @@ import { NgxDatatableModule } from '@swimlane/ngx-datatable';
     FormsModule,
     IonicModule,
     TopScorersPageRoutingModule,
-    NgxDatatableModule
+    NgxDatatableModule,
+    SharedModule
   ],
   declarations: [TopScorersPage]
 })

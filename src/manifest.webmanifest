@@ -1,59 +1,87 @@
 {
-  "name": "teamz",
-  "short_name": "teamz",
-  "theme_color": "#222222",
-  "background_color": "#fafafa",
+  "name": "Teamz · Estadísticas y Fútbol en Vivo",
+  "short_name": "Teamz",
+  "description": "Clasificaciones, resultados en vivo, estadísticas de partidos, alineaciones y goleadores de las mejores ligas de fútbol del mundo.",
+  "lang": "es",
+  "dir": "ltr",
+  "theme_color": "#0e1116",
+  "background_color": "#0e1116",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "scope": "./",
   "start_url": "./",
+  "categories": ["sports", "entertainment"],
   "icons": [
     {
       "src": "assets/icons/icon-72x72.png",
       "sizes": "72x72",
       "type": "image/png",
-      "purpose": "maskable any"
+      "purpose": "any"
     },
     {
       "src": "assets/icons/icon-96x96.png",
       "sizes": "96x96",
       "type": "image/png",
-      "purpose": "maskable any"
+      "purpose": "any"
     },
     {
       "src": "assets/icons/icon-128x128.png",
       "sizes": "128x128",
       "type": "image/png",
-      "purpose": "maskable any"
+      "purpose": "any"
     },
     {
       "src": "assets/icons/icon-144x144.png",
       "sizes": "144x144",
       "type": "image/png",
-      "purpose": "maskable any"
+      "purpose": "any"
     },
     {
       "src": "assets/icons/icon-152x152.png",
       "sizes": "152x152",
       "type": "image/png",
-      "purpose": "maskable any"
+      "purpose": "any"
     },
     {
       "src": "assets/icons/icon-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "maskable any"
+      "purpose": "any maskable"
     },
     {
       "src": "assets/icons/icon-384x384.png",
       "sizes": "384x384",
       "type": "image/png",
-      "purpose": "maskable any"
+      "purpose": "any"
     },
     {
       "src": "assets/icons/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "maskable any"
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "La Liga",
+      "short_name": "La Liga",
+      "description": "Tabla y partidos de La Liga",
+      "url": "./individual-league/140",
+      "icons": [{ "src": "assets/icons/icon-96x96.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Premier League",
+      "short_name": "Premier",
+      "description": "Tabla y partidos de la Premier League",
+      "url": "./individual-league/39",
+      "icons": [{ "src": "assets/icons/icon-96x96.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Champions League",
+      "short_name": "Champions",
+      "description": "UEFA Champions League",
+      "url": "./individual-league/2",
+      "icons": [{ "src": "assets/icons/icon-96x96.png", "sizes": "96x96", "type": "image/png" }]
     }
   ]
 }

@@ -1,77 +1,250 @@
 <ion-header>
   <ion-toolbar>
-    <!--<ion-title>match-stats</ion-title>-->
-    <ion-buttons slot="start">      
-      <ion-back-button></ion-back-button>
-    <ion-title>Estadisticas de partido</ion-title>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
     </ion-buttons>
+    <ion-title>Partido</ion-title>
+    <div slot="end" class="toolbar-end-group">
+      <button type="button" class="icon-action-btn" *ngIf="fixture" (click)="shareMatch()" aria-label="Compartir partido">
+        <span class="material-icons">share</span>
+      </button>
+      <app-pwa-install-button></app-pwa-install-button>
+      <app-theme-toggle></app-theme-toggle>
+    </div>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="container" *ngIf="this.dataReceived == true">
-  <img src="../../assets/imgs/match.jpeg" alt="soccer">
-  <ion-grid>
-   <ion-card mode="ios" class="card-match">
-    <ion-row class="scoreboard">
-      <ion-col class="team-col">
-        <img [src]="data.home_team.logo" alt="data.home_team.name">
-        <h3>Casa</h3>
-      </ion-col>
-      <ion-col class="score">
-        <h3 class="result-text">Resultado</h3>
-        <h2>{{ data.stats.ft_score }}</h2>
-        <h3 class="heading-small" id="date">Fecha {{ data.round.name }}</h3>
-      </ion-col>
-      <ion-col class="team-col">
-        <img [src]="data.away_team.logo" alt="data.away_team.name">
-        <h3>Visitante</h3>
-      </ion-col>
-    </ion-row>
-    <ion-row>
-      <ion-col offset="2" size="8">
-        <h3 class="heading-small" id="event">Eventos</h3>
-      </ion-col>
-      <ion-col size="12" id="second-col">
-        <ion-item *ngFor="let event of this.data.match_events" lines="none">
-          <span class="wrapper-item">
-          <span class="name-player">{{ event.player_name }}</span>
-          <img [src]="'../../assets/match-event/' + event.type + '.svg'"  alt="" class="vector-img">
-          <span class="name-player">{{ event.related_player_name }}</span>
-          <span class="name-player minute-name">{{event.minute}}'</span>
-          </span>
-        </ion-item>
-      </ion-col>
-    </ion-row>
-  </ion-card>
-  </ion-grid>
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
 
-  <ion-grid class="lineups" *ngFor="let lineups of this.data.lineups">
-    <ion-card mode="ios">
-        <h2>Alineaciones</h2>
-      <ion-list>
-        <ion-item class="formation" lines="none" *ngIf="lineups.team_info">
-          <img [src]="lineups.team_info.logo" alt="" class="img-logo-lineups" slot="start">
-          <span slot="start">
-            Equipo - {{ lineups.team_info.name }}
-          </span>
-          <span slot="end">
-            {{ lineups.formation }}
-          </span>
-        </ion-item>
-        <ion-item *ngFor="let player of lineups.players" lines="none" class="team">
-          {{ player.firstname }} {{ player.lastname }}
-        </ion-item>
-      </ion-list>
-    </ion-card>
-  </ion-grid>
+  <!-- Skeletons -->
+  <div class="app-shell" *ngIf="loading">
+    <div class="skeleton-stack">
+      <div class="skeleton-row tall"></div>
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]"></div>
+    </div>
+  </div>
 
-  <ion-grid *ngIf="this.data.status != 'finished'">
-    <ion-row>
-      <ion-col size="6" offset="3" class="centering">
-        <ion-button class="act-btn" (click)="update()">
-          Actualizar
-        </ion-button>
-      </ion-col>
-    </ion-row>
-  </ion-grid>
+  <!-- Error -->
+  <div class="app-shell" *ngIf="!loading && error">
+    <div class="state-card is-error">
+      <div class="state-icon"><span class="material-icons">error_outline</span></div>
+      <h3>No se pudo cargar el encuentro</h3>
+      <p>{{ error }}</p>
+      <button type="button" class="retry-btn" (click)="load()">
+        <span class="material-icons">refresh</span>
+        <span>Reintentar</span>
+      </button>
+    </div>
+  </div>
+
+  <ng-container *ngIf="!loading && !error && fixture">
+
+    <!-- Scoreboard Broadcast -->
+    <section class="scoreboard">
+      <div class="scoreboard-inner">
+        <div class="sb-top">
+          <button type="button" class="comp-chip" (click)="goToLeague()">
+            <img *ngIf="fixture.league.logo" [src]="fixture.league.logo" [alt]="fixture.league.name">
+            <span>{{ fixture.league.name || 'Competición' }}</span>
+            <span *ngIf="fixture.league.round">· {{ fixture.league.round }}</span>
+          </button>
+
+          <span class="match-status-pill" [class.live]="isLive" [class.finished]="isFinished">
+            <span class="pulse-dot" *ngIf="isLive"></span>
+            <span>{{ statusText() }}</span>
+          </span>
+        </div>
+
+        <div class="sb-duel">
+          <div class="club-col" (click)="goToTeam(fixture.teams.home.id)">
+            <div class="club-crest">
+              <img [src]="fixture.teams.home.logo" [alt]="fixture.teams.home.name">
+            </div>
+            <span class="club-name">{{ fixture.teams.home.name }}</span>
+          </div>
+
+          <div class="score-col">
+            <div class="main-score tabular">{{ scoreLabel() }}</div>
+            <span class="ht-score tabular" *ngIf="halftimeLabel">{{ halftimeLabel }}</span>
+          </div>
+
+          <div class="club-col" (click)="goToTeam(fixture.teams.away.id)">
+            <div class="club-crest">
+              <img [src]="fixture.teams.away.logo" [alt]="fixture.teams.away.name">
+            </div>
+            <span class="club-name">{{ fixture.teams.away.name }}</span>
+          </div>
+        </div>
+
+        <div class="sb-meta">
+          <span class="meta-item">
+            <span class="material-icons">schedule</span>
+            <span>{{ formatDate(fixture.fixture.date) }}</span>
+          </span>
+          <span class="meta-item" *ngIf="fixture.fixture.venue && fixture.fixture.venue.name">
+            <span class="material-icons">stadium</span>
+            <span>{{ fixture.fixture.venue.name }}</span>
+          </span>
+          <span class="meta-item" *ngIf="fixture.fixture.referee">
+            <span class="material-icons">sports</span>
+            <span>{{ fixture.fixture.referee }}</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <div class="app-shell">
+
+      <ion-segment
+        mode="md"
+        class="app-segment"
+        [value]="activeTab"
+        (ionChange)="setTab($event.detail.value)">
+        <ion-segment-button value="events">
+          <ion-label>Resumen</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="stats">
+          <ion-label>Estadísticas</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="lineups">
+          <ion-label>Alineaciones</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+
+      <!-- TAB 1: EVENTOS / LÍNEA DE TIEMPO -->
+      <ng-container *ngIf="activeTab === 'events'">
+        <div class="state-card" *ngIf="events.length === 0">
+          <div class="state-icon"><span class="material-icons">timeline</span></div>
+          <h3>Sin eventos registrados</h3>
+          <p>Los goles, tarjetas y cambios aparecerán aquí conforme avance el partido.</p>
+        </div>
+
+        <div class="timeline-card" *ngIf="events.length > 0">
+          <div
+            class="tl-row"
+            *ngFor="let ev of events"
+            [class.is-home]="isHomeEvent(ev)"
+            [class.is-away]="!isHomeEvent(ev)">
+
+            <div class="tl-side home">
+              <ng-container *ngIf="isHomeEvent(ev)">
+                <div class="ev-bubble">
+                  <div class="ev-text">
+                    <strong>{{ ev.player ? ev.player.name : '' }}</strong>
+                    <span *ngIf="ev.type === 'subst' && ev.assist && ev.assist.name" class="sub-out">
+                      Sale: {{ ev.assist.name }}
+                    </span>
+                    <span *ngIf="ev.type !== 'subst' && ev.assist && ev.assist.name">
+                      Asist.: {{ ev.assist.name }}
+                    </span>
+                    <span *ngIf="ev.detail && ev.type !== 'subst'" class="ev-detail">{{ ev.detail }}</span>
+                  </div>
+                  <span class="ev-badge" [ngClass]="eventClass(ev)">
+                    <span class="material-icons">{{ eventIcon(ev) }}</span>
+                  </span>
+                </div>
+              </ng-container>
+            </div>
+
+            <div class="tl-minute tabular">{{ minuteLabel(ev) }}</div>
+
+            <div class="tl-side away">
+              <ng-container *ngIf="!isHomeEvent(ev)">
+                <div class="ev-bubble">
+                  <span class="ev-badge" [ngClass]="eventClass(ev)">
+                    <span class="material-icons">{{ eventIcon(ev) }}</span>
+                  </span>
+                  <div class="ev-text">
+                    <strong>{{ ev.player ? ev.player.name : '' }}</strong>
+                    <span *ngIf="ev.type === 'subst' && ev.assist && ev.assist.name" class="sub-out">
+                      Sale: {{ ev.assist.name }}
+                    </span>
+                    <span *ngIf="ev.type !== 'subst' && ev.assist && ev.assist.name">
+                      Asist.: {{ ev.assist.name }}
+                    </span>
+                    <span *ngIf="ev.detail && ev.type !== 'subst'" class="ev-detail">{{ ev.detail }}</span>
+                  </div>
+                </div>
+              </ng-container>
+            </div>
+
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- TAB 2: ESTADÍSTICAS -->
+      <ng-container *ngIf="activeTab === 'stats'">
+        <div class="state-card" *ngIf="statRows.length === 0">
+          <div class="state-icon"><span class="material-icons">bar_chart</span></div>
+          <h3>Estadísticas no disponibles</h3>
+          <p>Este proveedor o encuentro aún no cuenta con desglose estadístico detallado.</p>
+        </div>
+
+        <div class="stats-panel" *ngIf="statRows.length > 0">
+          <div class="stat-item" *ngFor="let stat of statRows">
+            <div class="stat-head tabular">
+              <span class="val" [class.lead]="stat.homeLead">{{ stat.home }}</span>
+              <span class="type">{{ stat.type }}</span>
+              <span class="val" [class.lead]="stat.awayLead">{{ stat.away }}</span>
+            </div>
+            <div class="dual-bar">
+              <div class="bar-home" [style.width.%]="stat.homePct"></div>
+              <div class="bar-away" [style.width.%]="100 - stat.homePct"></div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- TAB 3: ALINEACIONES -->
+      <ng-container *ngIf="activeTab === 'lineups'">
+        <div class="state-card" *ngIf="lineups.length === 0">
+          <div class="state-icon"><span class="material-icons">groups</span></div>
+          <h3>Alineaciones pendientes</h3>
+          <p>Las alineaciones oficiales suelen confirmarse una hora antes del inicio.</p>
+        </div>
+
+        <div class="lineups-grid" *ngIf="lineups.length > 0">
+          <div class="lineup-card" *ngFor="let lineup of lineups">
+            <header class="lu-head">
+              <div class="lu-crest">
+                <img [src]="lineup.team.logo" [alt]="lineup.team.name">
+              </div>
+              <div class="lu-title">
+                <h3>{{ lineup.team.name }}</h3>
+                <span *ngIf="lineup.coach && lineup.coach.name">DT: {{ lineup.coach.name }}</span>
+              </div>
+              <span class="formation-pill tabular" *ngIf="lineup.formation">{{ lineup.formation }}</span>
+            </header>
+
+            <div class="lu-section-label" *ngIf="lineup.startXI && lineup.startXI.length > 0">Once titular</div>
+            <div class="lu-players">
+              <div class="lu-player" *ngFor="let item of lineup.startXI">
+                <span class="shirt-num tabular">{{ item.player.number || '—' }}</span>
+                <span class="p-name">{{ item.player.name }}</span>
+                <span class="pos-chip">{{ posTag(item.player.pos) }}</span>
+              </div>
+            </div>
+
+            <details class="lu-subs" *ngIf="lineup.substitutes && lineup.substitutes.length > 0">
+              <summary>
+                <span>Banquillo ({{ lineup.substitutes.length }})</span>
+                <span class="material-icons">expand_more</span>
+              </summary>
+              <div class="lu-players">
+                <div class="lu-player" *ngFor="let item of lineup.substitutes">
+                  <span class="shirt-num sub tabular">{{ item.player.number || '—' }}</span>
+                  <span class="p-name">{{ item.player.name }}</span>
+                  <span class="pos-chip">{{ posTag(item.player.pos) }}</span>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </ng-container>
+
+    </div>
+  </ng-container>
 </ion-content>

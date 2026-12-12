@@ -7,13 +7,15 @@ import { IonicModule } from '@ionic/angular';
 import { MatchStatsPageRoutingModule } from './match-stats-routing.module';
 
 import { MatchStatsPage } from './match-stats.page';
+import { SharedModule } from '../shared/shared.module';
 
 @NgModule({
   imports: [
     CommonModule,
     FormsModule,
     IonicModule,
-    MatchStatsPageRoutingModule
+    MatchStatsPageRoutingModule,
+    SharedModule
   ],
   declarations: [MatchStatsPage]
 })

@@ -1,9 +1,175 @@
 <ion-header>
   <ion-toolbar>
-    <ion-title>team</ion-title>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ team ? team.name : 'Club' }}</ion-title>
+    <div slot="end" class="toolbar-end-group">
+      <button type="button" class="icon-action-btn" *ngIf="team" (click)="shareTeam()" aria-label="Compartir club">
+        <span class="material-icons">share</span>
+      </button>
+      <app-pwa-install-button></app-pwa-install-button>
+      <app-theme-toggle></app-theme-toggle>
+    </div>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
 
+  <!-- Skeletons -->
+  <div class="app-shell" *ngIf="loading">
+    <div class="skeleton-stack">
+      <div class="skeleton-row tall"></div>
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4]"></div>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="app-shell" *ngIf="!loading && error">
+    <div class="state-card is-error">
+      <div class="state-icon"><span class="material-icons">error_outline</span></div>
+      <h3>Error al cargar el club</h3>
+      <p>{{ error }}</p>
+      <button type="button" class="retry-btn" (click)="load()">
+        <span class="material-icons">refresh</span>
+        <span>Reintentar</span>
+      </button>
+    </div>
+  </div>
+
+  <ng-container *ngIf="!loading && !error && team">
+
+    <!-- Hero del Club -->
+    <section class="team-hero">
+      <div class="team-hero-inner">
+        <div class="club-crest-lg">
+          <img [src]="team.logo" [alt]="team.name">
+        </div>
+
+        <h1>{{ team.name }}</h1>
+
+        <div class="club-pills">
+          <span class="info-pill" *ngIf="team.country">
+            <span class="material-icons">public</span>
+            <span>{{ team.country }}</span>
+          </span>
+          <span class="info-pill tabular" *ngIf="team.founded">
+            <span class="material-icons">history</span>
+            <span>Fundado en {{ team.founded }}</span>
+          </span>
+          <span class="info-pill" *ngIf="venue && venue.name">
+            <span class="material-icons">stadium</span>
+            <span>{{ venue.name }}</span>
+          </span>
+        </div>
+
+        <div class="hero-controls">
+          <button type="button" class="league-link-pill" *ngIf="league" (click)="goToLeague()">
+            <img [src]="leagueLogo" [alt]="league.name">
+            <span>{{ league.name }}</span>
+            <span class="material-icons">chevron_right</span>
+          </button>
+
+          <app-season-selector
+            [season]="season"
+            (seasonChange)="onSeasonChange($event)">
+          </app-season-selector>
+        </div>
+      </div>
+    </section>
+
+    <div class="app-shell">
+
+      <!-- Forma reciente -->
+      <div class="form-banner" *ngIf="recentForm.length > 0">
+        <span class="form-title">Racha reciente</span>
+        <div class="form-pills">
+          <span
+            class="form-pill"
+            *ngFor="let f of recentForm"
+            [class.is-w]="f === 'W'"
+            [class.is-d]="f === 'D'"
+            [class.is-l]="f === 'L'">
+            {{ outcomeLabel(f) }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Bento Grid de Estadísticas -->
+      <div class="section-header">
+        <h2>Rendimiento de temporada</h2>
+        <span class="hint tabular">{{ season }}/{{ (season + 1).toString().slice(2) }}</span>
+      </div>
+
+      <div class="state-card" *ngIf="kpis.length === 0">
+        <div class="state-icon"><span class="material-icons">insights</span></div>
+        <h3>Sin estadísticas registradas</h3>
+        <p>No hay métricas disponibles para este equipo en la temporada seleccionada.</p>
+      </div>
+
+      <div class="bento-grid" *ngIf="kpis.length > 0">
+        <div class="bento-item" *ngFor="let kpi of kpis" [ngClass]="'tone-' + (kpi.tone || 'neutral')">
+          <span class="kpi-val tabular">{{ kpi.value }}</span>
+          <span class="kpi-label">{{ kpi.label }}</span>
+        </div>
+      </div>
+
+      <!-- Calendario y Resultados del Club -->
+      <div class="fixtures-header">
+        <h2>Encuentros ({{ filteredFixtures.length }})</h2>
+        <div class="fx-filter-pills">
+          <button type="button" [class.active]="fixtureFilter === 'all'" (click)="setFixtureFilter('all')">Todos</button>
+          <button type="button" [class.active]="fixtureFilter === 'played'" (click)="setFixtureFilter('played')">Jugados</button>
+          <button type="button" [class.active]="fixtureFilter === 'upcoming'" (click)="setFixtureFilter('upcoming')">Próximos</button>
+        </div>
+      </div>
+
+      <div class="state-card" *ngIf="filteredFixtures.length === 0">
+        <div class="state-icon"><span class="material-icons">event_busy</span></div>
+        <h3>Sin partidos en esta vista</h3>
+        <p>Cambia el filtro o la temporada para consultar más encuentros.</p>
+      </div>
+
+      <div class="team-fixtures-card" *ngIf="filteredFixtures.length > 0">
+        <div
+          class="tfx-row ion-activatable"
+          *ngFor="let fx of filteredFixtures"
+          (click)="goToMatch(fx.fixture.id)">
+          <ion-ripple-effect></ion-ripple-effect>
+
+          <span class="tfx-date tabular">{{ formatDate(fx.fixture.date) }}</span>
+
+          <div class="tfx-duel">
+            <div class="tfx-club home" [class.is-self]="fx.teams.home.id === teamId">
+              <span>{{ fx.teams.home.name }}</span>
+              <img [src]="fx.teams.home.logo" [alt]="fx.teams.home.name" loading="lazy">
+            </div>
+
+            <span class="tfx-score tabular" [class.upcoming]="!isPlayed(fx)">
+              {{ matchBadge(fx) }}
+            </span>
+
+            <div class="tfx-club away" [class.is-self]="fx.teams.away.id === teamId">
+              <img [src]="fx.teams.away.logo" [alt]="fx.teams.away.name" loading="lazy">
+              <span>{{ fx.teams.away.name }}</span>
+            </div>
+          </div>
+
+          <span
+            class="outcome-dot"
+            *ngIf="teamOutcome(fx) as out"
+            [class.is-w]="out === 'W'"
+            [class.is-d]="out === 'D'"
+            [class.is-l]="out === 'L'">
+            {{ outcomeLabel(out) }}
+          </span>
+          <span class="outcome-dot empty" *ngIf="!teamOutcome(fx)">·</span>
+        </div>
+      </div>
+
+    </div>
+  </ng-container>
 </ion-content>

@@ -1,6 +1,10 @@
 {
   "configVersion": 1,
-  "timestamp": 1616424031569,
+  "timestamp": 1797037455882,
+  "appData": {
+    "version": "2.0.0",
+    "changelog": "Interfaz renovada, soporte offline avanzado y mejoras de rendimiento."
+  },
   "index": "/index.html",
   "assetGroups": [
     {
@@ -11,18 +15,18 @@
         "ignoreVary": true
       },
       "urls": [
-        "/10-es2015.ce2d589a685d930a8b27.js",
-        "/10-es5.ce2d589a685d930a8b27.js",
-        "/11-es2015.88f720ef4f55cd0a02ed.js",
-        "/11-es5.88f720ef4f55cd0a02ed.js",
-        "/12-es2015.10eee2399d363083e7cb.js",
-        "/12-es5.10eee2399d363083e7cb.js",
-        "/13-es2015.56dd757bd3c4fbb04025.js",
-        "/13-es5.56dd757bd3c4fbb04025.js",
-        "/14-es2015.63366bb6999410315d87.js",
-        "/14-es5.63366bb6999410315d87.js",
-        "/15-es2015.198ab7c8585e12e17ac3.js",
-        "/15-es5.198ab7c8585e12e17ac3.js",
+        "/10-es2015.6fff4b7208f7c6ef7866.js",
+        "/10-es5.6fff4b7208f7c6ef7866.js",
+        "/11-es2015.0a6cbabdc12b2f185c0c.js",
+        "/11-es5.0a6cbabdc12b2f185c0c.js",
+        "/12-es2015.7925778b568ecf7a30e2.js",
+        "/12-es5.7925778b568ecf7a30e2.js",
+        "/13-es2015.aa116ad4612668fe602c.js",
+        "/13-es5.aa116ad4612668fe602c.js",
+        "/14-es2015.284b62f822642840dc3f.js",
+        "/14-es5.284b62f822642840dc3f.js",
+        "/15-es2015.dbf92f9cac9fe08b8cf1.js",
+        "/15-es5.dbf92f9cac9fe08b8cf1.js",
         "/16-es2015.1a1316a6f3c8d3bc96ff.js",
         "/16-es5.1a1316a6f3c8d3bc96ff.js",
         "/17-es2015.164029f504bdb1b12107.js",
@@ -128,8 +132,8 @@
         "/common-es2015.5ab5fea0f8fcef4abf05.js",
         "/common-es5.5ab5fea0f8fcef4abf05.js",
         "/index.html",
-        "/main-es2015.b8a381006bd228516b17.js",
-        "/main-es5.b8a381006bd228516b17.js",
+        "/main-es2015.66c407ce0c02e675f490.js",
+        "/main-es5.66c407ce0c02e675f490.js",
         "/manifest.webmanifest",
         "/polyfills-core-js-es2015.80056137ebe59535433d.js",
         "/polyfills-core-js-es5.80056137ebe59535433d.js",
@@ -139,11 +143,14 @@
         "/polyfills-dom-es5.c126e028fed908826f89.js",
         "/polyfills-es2015.d7ad1820da61cda6054a.js",
         "/polyfills-es5.994f203d987f363c0b45.js",
-        "/runtime-es2015.9c57419ac0013a780636.js",
-        "/runtime-es5.9c57419ac0013a780636.js",
-        "/styles.43b5603e4f2b78614b78.css"
+        "/runtime-es2015.2613766cc7a61bb4dc71.js",
+        "/runtime-es5.2613766cc7a61bb4dc71.js",
+        "/styles.135f985fd5e2013ec4e3.css"
       ],
-      "patterns": []
+      "patterns": [
+        "https:\\/\\/fonts\\.googleapis\\.com\\/.*",
+        "https:\\/\\/fonts\\.gstatic\\.com\\/.*"
+      ]
     },
     {
       "name": "assets",
@@ -177,6 +184,7 @@
         "/assets/imgs/PL3.jpg",
         "/assets/imgs/UCL1.jpg",
         "/assets/imgs/UEL1.jpg",
+        "/assets/imgs/banner.jpg",
         "/assets/imgs/champions-2.png",
         "/assets/imgs/champions.jpg",
         "/assets/imgs/europa-league.png",
@@ -202,26 +210,57 @@
         "/data-table.40742b4faed98d0250a5.eot",
         "/data-table.53c319729491b7686d65.woff",
         "/data-table.7eda0c04830dac128c76.svg",
-        "/data-table.93be7e0fc94594d266a2.ttf",
-        "/top-picture.0968bcffea7ba22aa7ce.jpg"
+        "/data-table.93be7e0fc94594d266a2.ttf"
       ],
       "patterns": []
     }
   ],
-  "dataGroups": [],
+  "dataGroups": [
+    {
+      "name": "football-api",
+      "patterns": [
+        "\\/football-data\\/v4\\/.*",
+        "https:\\/\\/api\\.football-data\\.org\\/.*",
+        "https:\\/\\/v3\\.football\\.api-sports\\.io\\/.*"
+      ],
+      "strategy": "freshness",
+      "maxSize": 120,
+      "maxAge": 43200000,
+      "timeoutMs": 5000,
+      "cacheQueryOptions": {
+        "ignoreVary": true
+      },
+      "version": 1
+    },
+    {
+      "name": "sports-media",
+      "patterns": [
+        "https:\\/\\/media\\.api-sports\\.io\\/.*",
+        "https:\\/\\/crests\\.football-data\\.org\\/.*",
+        "https:\\/\\/upload\\.wikimedia\\.org\\/.*"
+      ],
+      "strategy": "performance",
+      "maxSize": 400,
+      "maxAge": 2592000000,
+      "cacheQueryOptions": {
+        "ignoreVary": true
+      },
+      "version": 1
+    }
+  ],
   "hashTable": {
-    "/10-es2015.ce2d589a685d930a8b27.js": "b4070e8d0c75422373aead6b6085219584392e51",
-    "/10-es5.ce2d589a685d930a8b27.js": "5c52d0da7bd3e6067e72fed514f0401e130025fb",
-    "/11-es2015.88f720ef4f55cd0a02ed.js": "2aed573112f84e6d1fcbc37aca16108509a8ebd8",
-    "/11-es5.88f720ef4f55cd0a02ed.js": "2003f79ec00c29e7a2420d6fdf6cd5f623b7e8c9",
-    "/12-es2015.10eee2399d363083e7cb.js": "0edca5e067bc5820cc5db45ed007f4992d344a6a",
-    "/12-es5.10eee2399d363083e7cb.js": "568dc94dd85b8f22ead278ef9dda3ea82f772fcc",
-    "/13-es2015.56dd757bd3c4fbb04025.js": "3be8e4a0e84321a20a921c1788417c78d2ad119c",
-    "/13-es5.56dd757bd3c4fbb04025.js": "a58e084623abbf2736ca267f13117ac6e8e11162",
-    "/14-es2015.63366bb6999410315d87.js": "3502db0c908f0e816a4f4b679ac3cdb4f69a3edd",
-    "/14-es5.63366bb6999410315d87.js": "7589b1a96a1ee0f3705cd8b47b65c541e4808d74",
-    "/15-es2015.198ab7c8585e12e17ac3.js": "81ec0e8ee566d4bd3d6ea4bae43b61167e80042a",
-    "/15-es5.198ab7c8585e12e17ac3.js": "f92b642e58e422da3286fb2c0eec72c2eaf92d37",
+    "/10-es2015.6fff4b7208f7c6ef7866.js": "74859e116edb6ddcee458db629823ac6f5cf1b7b",
+    "/10-es5.6fff4b7208f7c6ef7866.js": "93222842e8a54f0865a47e026340957492b51ccf",
+    "/11-es2015.0a6cbabdc12b2f185c0c.js": "210e63b3e8d4e22ee674caeda37a718a4c77867c",
+    "/11-es5.0a6cbabdc12b2f185c0c.js": "8eb1c5ac77d573dade9e3cbeac00d97ad3d468cd",
+    "/12-es2015.7925778b568ecf7a30e2.js": "6e3dcc2ee9bdefea397ccab47b68781f6044b332",
+    "/12-es5.7925778b568ecf7a30e2.js": "9fb372f19a5836527b6d62872fc3d022e9ca8ea4",
+    "/13-es2015.aa116ad4612668fe602c.js": "2608f19011548652fa25ad43056deb1dadb5d009",
+    "/13-es5.aa116ad4612668fe602c.js": "b7cfc04356f83f188b31dd85d2ecad7710dc59a3",
+    "/14-es2015.284b62f822642840dc3f.js": "40bbd487288e1817e41c3fd4aa0583096d465534",
+    "/14-es5.284b62f822642840dc3f.js": "1fb039ee469690075f184898bffad8be450f5966",
+    "/15-es2015.dbf92f9cac9fe08b8cf1.js": "3bb67ff4d22208ca826ceb9f2ad6d5933af2593b",
+    "/15-es5.dbf92f9cac9fe08b8cf1.js": "ee54d3ee3d1af8c7cfdc0e601de7c85ae2a8323f",
     "/16-es2015.1a1316a6f3c8d3bc96ff.js": "bb3f548ca19fe4267bd1f4a293f423355179e198",
     "/16-es5.1a1316a6f3c8d3bc96ff.js": "2fa35cf23c1628bd8ea540e5ba0094a633ef111d",
     "/17-es2015.164029f504bdb1b12107.js": "ee89e0d21d4d75108752dd90ba1dfb49c96a458a",
@@ -348,6 +387,7 @@
     "/assets/imgs/PL3.jpg": "55dcd2ae4077ff09a4aec4f2f485f8ee77b77c66",
     "/assets/imgs/UCL1.jpg": "72d8d57bb0d71c017ba36328deeb11084251c7cf",
     "/assets/imgs/UEL1.jpg": "6a6b780645b2c1cf3abf3dfd0ef475e6c37bde00",
+    "/assets/imgs/banner.jpg": "6df2a1ad44f30880e3f25dddf440a22826dec007",
     "/assets/imgs/champions-2.png": "f1063fed199b8211a71795cbce28ea64d34ca1a6",
     "/assets/imgs/champions.jpg": "7c86510b95d52748aa9d90acba8b9b2195015a66",
     "/assets/imgs/europa-league.png": "6dacbcb465d943f23b145030ac8f1c20f6862466",
@@ -369,17 +409,17 @@
     "/assets/match-event/substitution.svg": "794086f9a7480f5959c17c098f2b461384089d6f",
     "/assets/match-event/substitution2.svg": "f8981150578b23899b51fc210cda89c712016337",
     "/assets/match-event/yellowcard.svg": "d1d420fc9e85a6d385968c3ca5136751286c1df2",
-    "/assets/shapes.svg": "5413e95adabcb2cb639970051f55e0ddb64ace53",
+    "/assets/shapes.svg": "638f87e27e6fc7ddfd6e6b262ea70d690f6c7011",
     "/common-es2015.5ab5fea0f8fcef4abf05.js": "5a08ccc29ab2883312a1ea3bbb8f9f4fdbda958f",
     "/common-es5.5ab5fea0f8fcef4abf05.js": "f0fedf36adae5bcd1f1b83329baf976ad472c04b",
     "/data-table.40742b4faed98d0250a5.eot": "99e68eaef544d4a4eaa307996db55b76ccc349d7",
     "/data-table.53c319729491b7686d65.woff": "d4582b40484b4ee1fd334a5577fd945e804484f9",
     "/data-table.7eda0c04830dac128c76.svg": "f1880710c0888c2cbc32311ca20bc3950e38e274",
     "/data-table.93be7e0fc94594d266a2.ttf": "5c23a1ceb1b1d37844a864c02cd97b145e6243dd",
-    "/index.html": "e1d884c5839459424eb85afbc07b58d39ab55f79",
-    "/main-es2015.b8a381006bd228516b17.js": "50c5cea021032bbcd6d2024c7aed491a5d410355",
-    "/main-es5.b8a381006bd228516b17.js": "8d13e22137b0a0c357cdc2e823f2626901c33a4c",
-    "/manifest.webmanifest": "a8bb5c5fac8c6776db208c931437331687113e22",
+    "/index.html": "bb08b44ecae163b47f53f487dc2bd3a9707f590c",
+    "/main-es2015.66c407ce0c02e675f490.js": "6ad160e9d874ba54f7f9b04cc152c118dcc65208",
+    "/main-es5.66c407ce0c02e675f490.js": "e60c923adfd9699e835dfb3b5096358b1e4f92aa",
+    "/manifest.webmanifest": "ca48cd31e12dd80133c177b197e4e38306938dec",
     "/polyfills-core-js-es2015.80056137ebe59535433d.js": "f007c630c357ee7eeec2289a6cfc013dbcbe6fe9",
     "/polyfills-core-js-es5.80056137ebe59535433d.js": "8531ee642b05d9e12e859babeaec61c2b1c1e57a",
     "/polyfills-css-shim-es2015.98fe1a8ec5e4e3e68157.js": "5ee260a7051a19dcf88aeaed726570fa19ac1d4c",
@@ -388,10 +428,9 @@
     "/polyfills-dom-es5.c126e028fed908826f89.js": "50e795de8617f137b6640a5f3b7c432dd75900f1",
     "/polyfills-es2015.d7ad1820da61cda6054a.js": "2d42951327cfeb6418061c4c2bac30ef0f5ab990",
     "/polyfills-es5.994f203d987f363c0b45.js": "d1879b70206dc9edc823e4fd272e86791674a80d",
-    "/runtime-es2015.9c57419ac0013a780636.js": "4f69ba7a8c73648b8105e4a7e02f7cc4b59512c4",
-    "/runtime-es5.9c57419ac0013a780636.js": "3ad25c4312d4faa501241405fad5ee99790967fa",
-    "/styles.43b5603e4f2b78614b78.css": "392ee707e16476d5836b41524f8ffa60a18d8c9b",
-    "/top-picture.0968bcffea7ba22aa7ce.jpg": "b4c473b79870c032b5b9b5057e92cb3305e561cd"
+    "/runtime-es2015.2613766cc7a61bb4dc71.js": "22b983887d4457b246260549f149e748fdde048d",
+    "/runtime-es5.2613766cc7a61bb4dc71.js": "e81b7a74f7bf08d48d9fbdff7c2a8143421e914a",
+    "/styles.135f985fd5e2013ec4e3.css": "aa227faaca9320ac533aac4972a3317ed7b3325e"
   },
   "navigationUrls": [
     {

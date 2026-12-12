@@ -1,0 +1,11 @@
+{
+  "/football-data": {
+    "target": "https://api.football-data.org",
+    "secure": true,
+    "changeOrigin": true,
+    "logLevel": "warn",
+    "pathRewrite": {
+      "^/football-data": ""
+    }
+  }
+}

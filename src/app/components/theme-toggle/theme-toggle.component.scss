@@ -1,0 +1,23 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+}
+
+.theme-toggle {
+  --color: var(--app-text);
+  --padding-start: 7px;
+  --padding-end: 7px;
+  --border-radius: 11px;
+  margin: 0 2px;
+  height: 36px;
+
+  .material-icons {
+    font-size: 21px;
+    color: var(--app-text);
+    transition: transform 0.25s ease;
+  }
+
+  &:active .material-icons {
+    transform: rotate(22deg) scale(0.92);
+  }
+}
