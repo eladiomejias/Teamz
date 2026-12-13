@@ -4,7 +4,7 @@
 
 **Teamz** es una **Progressive Web App (PWA)** de estadísticas y resultados de fútbol construida con **Ionic 5** y **Angular 10**. Permite consultar clasificaciones, calendarios por jornada, marcadores en directo, detalle de partidos, rendimiento de clubes y rankings de goleadores y asistentes de las principales competiciones europeas, con soporte instalable y funcionamiento sin conexión.
 
-Demo en producción: [https://teamz-pro.netlify.app](https://teamz-pro.netlify.app)
+Demo en producción: [[https://teamz-pro.netlify.app](https://teamz-pwa.netlify.app/)]
 
 ---
 
